@@ -72,6 +72,9 @@ try {
   })));
   assert.equal(providerCalls, 5);
   assert.equal(await store.remaining(id), 0);
+  const generatedProfile = (await store.session(id)).deck as typeof fixture;
+  assert.equal(generatedProfile.visitor_profile.first_name, null);
+  assert.equal(generatedProfile.visitor_profile.year, null);
   await expectError(() => service.build(id, { input_text: text }, people), "visitor_limit", VISITOR_LIMIT_MESSAGE);
   assert.equal(providerCalls, 5);
   console.log("PASS concurrent requests: only 5 AI calls; sixth and later blocked with exact visitor message");

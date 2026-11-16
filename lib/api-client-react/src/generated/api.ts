@@ -70,6 +70,80 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+export const getDeleteCrossoverDataUrl = () => {
+
+
+
+
+  return `/api/crossover/data`
+}
+
+/**
+ * @summary Permanently delete this anonymous visitor's Crossover data
+ */
+export const deleteCrossoverData = async ( options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteCrossoverDataUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteCrossoverDataMutationKey = () => ['deleteCrossoverData'] as const;
+
+export const getDeleteCrossoverDataMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCrossoverData>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteCrossoverData>>, TError,void, TContext> => {
+
+const mutationKey = getDeleteCrossoverDataMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteCrossoverData>>, void> = () => {
+
+
+          return  deleteCrossoverData(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteCrossoverDataMutationResult = NonNullable<Awaited<ReturnType<typeof deleteCrossoverData>>>
+
+    export type DeleteCrossoverDataMutationError = ErrorType<unknown>
+
+
+    /**
+ * @summary Permanently delete this anonymous visitor's Crossover data
+ */
+export const useDeleteCrossoverData = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCrossoverData>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteCrossoverData>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getDeleteCrossoverDataMutationOptions(options));
+    }
+
 export const getGetCrossoverConnectionsUrl = () => {
 
 

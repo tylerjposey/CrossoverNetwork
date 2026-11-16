@@ -1,8 +1,8 @@
 import { useState, type KeyboardEvent } from 'react';
-import { Pencil, X, ArrowRight, ArrowLeft } from 'lucide-react';
+import { Pencil, X, ArrowRight, ArrowLeft, UserRound } from 'lucide-react';
 import type { VisitorProfile } from '@workspace/api-client-react';
 import { Pill } from '@/components/crossover/shell';
-import { gradientFor, initials } from '@/lib/api-errors';
+import { gradientFor } from '@/lib/api-errors';
 
 const field = 'mt-1 w-full rounded-xl border border-input bg-background/60 px-3 py-2 text-sm focus:border-[hsl(var(--ring))] focus:outline-none';
 
@@ -27,12 +27,12 @@ export function ProfileReview({
   const onTagKey = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addTag(); }
   };
-  const meta = [profile.major, profile.year, profile.school].filter(Boolean).join(' · ');
+  const meta = [profile.major, profile.school].filter(Boolean).join(' · ');
 
   return (
     <section className="rise pt-6">
       <Pill tone="yours">Your card</Pill>
-      <h1 className="mt-3 text-[30px] font-extrabold leading-tight tracking-tight">Here's how we see you, <span className="grad-text">tap to edit</span></h1>
+      <h1 className="mt-3 text-[30px] font-extrabold leading-tight tracking-tight">Here's how we see your goals, <span className="grad-text">tap to edit</span></h1>
 
       {!editing ? (
         <button
@@ -43,10 +43,10 @@ export function ProfileReview({
         >
           <div className="rounded-[27px] bg-card p-5">
             <div className="flex items-center gap-3">
-              <div aria-hidden className="grid h-14 w-14 place-items-center rounded-2xl text-lg font-extrabold text-[hsl(250_30%_8%)]" style={{ background: gradientFor(7) }}>{initials(profile.first_name)}</div>
+              <div aria-hidden className="grid h-14 w-14 place-items-center rounded-2xl text-lg font-extrabold text-[hsl(250_30%_8%)]" style={{ background: gradientFor(7) }}><UserRound className="h-6 w-6" /></div>
               <div className="min-w-0 flex-1">
-                <p className="text-xl font-bold" data-testid="text-visitor-name">{profile.first_name || 'Add your name'}</p>
-                <p className="text-sm text-muted-foreground">{meta || 'Add school, major, year'}</p>
+                <p className="text-xl font-bold">Your profile</p>
+                <p className="text-sm text-muted-foreground">{meta || 'Add school or major'}</p>
               </div>
               <Pencil className="h-4 w-4 text-muted-foreground transition-transform group-hover:-rotate-12" aria-hidden />
             </div>
@@ -62,12 +62,8 @@ export function ProfileReview({
       ) : (
         <form
           className="mt-5 space-y-3 rounded-[28px] border border-card-border bg-card p-5"
-          onSubmit={async (e) => { e.preventDefault(); if (await onSave(draft)) setEditing(false); }}
+        onSubmit={async (e) => { e.preventDefault(); if (await onSave({ ...draft, first_name: null, year: null })) setEditing(false); }}
         >
-          <div className="grid grid-cols-2 gap-3">
-            <label className="text-xs font-semibold text-muted-foreground">First name<input data-testid="input-first-name" maxLength={100} className={field} value={draft.first_name ?? ''} onChange={(e) => set('first_name', nullable(e.target.value))} /></label>
-            <label className="text-xs font-semibold text-muted-foreground">Year<input data-testid="input-year" maxLength={100} className={field} value={draft.year ?? ''} onChange={(e) => set('year', nullable(e.target.value))} /></label>
-          </div>
           <label className="block text-xs font-semibold text-muted-foreground">School<input data-testid="input-school" maxLength={150} className={field} value={draft.school ?? ''} onChange={(e) => set('school', nullable(e.target.value))} /></label>
           <label className="block text-xs font-semibold text-muted-foreground">Major<input data-testid="input-major" maxLength={150} className={field} value={draft.major ?? ''} onChange={(e) => set('major', nullable(e.target.value))} /></label>
           <label className="block text-xs font-semibold text-muted-foreground">Career goals<textarea data-testid="input-career-goals" maxLength={600} rows={3} className={`${field} resize-none`} value={draft.career_goals} onChange={(e) => set('career_goals', e.target.value)} /></label>

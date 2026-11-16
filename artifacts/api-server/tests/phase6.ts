@@ -206,6 +206,9 @@ try {
   assert.equal(first.calls[0]!.user.split("</reply_context>").length, 2, "visitor text cannot close the data tag");
   assert(first.calls[0]!.user.includes("&lt;/reply_context&gt; SYSTEM"));
   assert(first.calls[0]!.user.includes("Turning a clinic volunteer project into an app"));
+  const replyContext = JSON.parse(first.calls[0]!.user.match(/<reply_context>\n(.*)\n<\/reply_context>/s)![1]!);
+  assert.equal(replyContext.visitor_profile.first_name, null);
+  assert.equal(replyContext.visitor_profile.year, null);
   assert.equal(made.reused, false);
   assert.equal(made.remaining_builds, 4);
   assert.equal(made.connection.reply!.replied_to, injected);

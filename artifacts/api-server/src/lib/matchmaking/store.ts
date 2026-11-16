@@ -23,6 +23,8 @@ export class MatchmakingStore {
       // Global first: all instances serialize only the short quota reservation,
       // never the model call. A fixed lock also makes midnight rollover safe.
       await client.query("SELECT pg_advisory_xact_lock(87309122)");
+      const { rows: sessions } = await client.query("SELECT id FROM sessions WHERE id=$1 FOR UPDATE", [sessionId]);
+      if (!sessions[0]) throw new Error("Anonymous session was deleted");
       const { rows: clock } = await client.query("SELECT clock_timestamp() AS instant");
       const instant = clock[0].instant as Date;
       const { rows: global } = await client.query(
@@ -55,11 +57,26 @@ export class MatchmakingStore {
   }
 
   async log(sessionId: string, text: string, status: "success" | "error" | "rate_limited" | "invalid_input", output: unknown = null): Promise<number> {
-    const { rows } = await this.database.query(
-      "INSERT INTO usage_log (session_id,input_text,status,ai_output,is_sample) VALUES ($1,$2,$3,$4,false) RETURNING id",
-      [sessionId, text, status, output === null ? null : JSON.stringify(output)],
-    );
-    return rows[0].id;
+    const client = await this.database.connect();
+    try {
+      await client.query("BEGIN");
+      const { rows: sessions } = await client.query("SELECT id FROM sessions WHERE id=$1 FOR UPDATE", [sessionId]);
+      if (!sessions[0]) {
+        await client.query("COMMIT");
+        return 0;
+      }
+      const { rows } = await client.query(
+        "INSERT INTO usage_log (session_id,input_text,status,ai_output,is_sample) VALUES ($1,$2,$3,$4,false) RETURNING id",
+        [sessionId, text, status, output === null ? null : JSON.stringify(output)],
+      );
+      await client.query("COMMIT");
+      return rows[0].id;
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
   }
 
   async session(sessionId: string): Promise<Record<string, unknown>> {
@@ -69,6 +86,9 @@ export class MatchmakingStore {
   }
 
   async saveSession(sessionId: string, patch: Record<string, unknown>): Promise<void> {
-    await this.database.query("UPDATE sessions SET data = data || $2::jsonb WHERE id=$1", [sessionId, JSON.stringify(patch)]);
+    const { rowCount } = await this.database.query(
+      "UPDATE sessions SET data = data || $2::jsonb WHERE id=$1", [sessionId, JSON.stringify(patch)],
+    );
+    if (!rowCount) throw new Error("Anonymous session was deleted");
   }
 }

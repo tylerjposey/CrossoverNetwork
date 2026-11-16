@@ -6,6 +6,7 @@ import type { Connection } from '@workspace/api-client-react';
 import { gradientFor, initials } from '@/lib/api-errors';
 import { IcebreakerEditor } from '@/components/crossover/icebreaker-editor';
 import { Pill } from '@/components/crossover/shell';
+import { PrivacyControls } from '@/components/crossover/privacy-controls';
 import { NextStepCard } from '@/components/crossover/next-step';
 import { SimulatedReply } from '@/components/crossover/simulated-reply';
 
@@ -47,7 +48,6 @@ export function Celebration({ connection, remaining, onClose }: { connection: Co
   }, []);
 
   const p = connection.profile;
-  const v = connection.visitor_profile;
   const isSuper = connection.direction === 'super';
   return (
     <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby="celebrate-title" data-testid="dialog-connection"
@@ -67,7 +67,7 @@ export function Celebration({ connection, remaining, onClose }: { connection: Co
         </div>
         <div className="flex-1 pt-4 text-center">
           <div className="flex items-center justify-center" aria-hidden>
-            <div className="pair-left grid h-20 w-20 place-items-center rounded-full text-2xl font-extrabold text-[hsl(250_30%_8%)] ring-4 ring-background" style={{ background: gradientFor(9999) }}>{initials(v?.first_name)}</div>
+            <div className="pair-left grid h-20 w-20 place-items-center rounded-full text-2xl font-extrabold text-[hsl(250_30%_8%)] ring-4 ring-background" style={{ background: gradientFor(9999) }}>{initials('You')}</div>
             <div className="pair-right -ml-4 grid h-20 w-20 place-items-center rounded-full text-2xl font-extrabold text-[hsl(250_30%_8%)] ring-4 ring-background" style={{ background: gradientFor(p.id) }}>{initials(p.first_name)}</div>
           </div>
           {isSuper && <p className="rise mt-4 inline-flex items-center gap-1 rounded-full bg-[hsl(45_95%_60%/.14)] px-3 py-1 text-xs font-bold uppercase tracking-wider text-[hsl(45_95%_72%)]"><Star className="h-3 w-3" fill="currentColor" aria-hidden />Super Connect</p>}
@@ -89,6 +89,7 @@ export function Celebration({ connection, remaining, onClose }: { connection: Co
         <footer className="mt-4 border-t border-border py-5 text-xs leading-relaxed text-muted-foreground">
           <p data-testid="text-celebration-disclaimer">Sample profiles are fictional. AI-written icebreakers are drafts, so read and edit before you send. Simulated replies are AI-written examples, not messages from real people.</p>
           <Link href="/history" className="mt-2 inline-block underline-offset-4 hover:text-foreground hover:underline" data-testid="link-celebration-history">History</Link>
+          <div className="mt-3"><PrivacyControls /></div>
         </footer>
       </div>
     </div>

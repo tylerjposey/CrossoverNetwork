@@ -7,7 +7,7 @@ import { z } from "zod";
 import { MatchmakingStore } from "./store";
 import { anthropicProvider, type AiProvider, type ProviderReply } from "./provider";
 import { validateResult, resultSchema } from "./validate";
-import { hasUsefulInput, taggedData } from "./input";
+import { hasUsefulInput, minimizeVisitorProfile, taggedData } from "./input";
 import { MATCHMAKER_SYSTEM, REPLY_SYSTEM, REWRITE_SYSTEM } from "./prompt";
 import { redactText } from "../redact";
 import {
@@ -90,7 +90,7 @@ export class MatchmakingService {
     const parsed = BuildCrossoverDeckBody.strict().safeParse(body);
     const session = await this.store.session(sessionId);
     const saved = resultSchema.shape.visitor_profile.safeParse(session.edited_profile ?? null);
-    const savedProfile = saved.success ? saved.data : null;
+    const savedProfile = saved.success && saved.data ? minimizeVisitorProfile(saved.data) : null;
     const hasSavedProfile = !!savedProfile && !!(
       savedProfile.school || savedProfile.major || savedProfile.career_goals.trim() || savedProfile.interests.length
     );
@@ -112,6 +112,7 @@ export class MatchmakingService {
         try {
           if (response.stopReason !== "end_turn") throw new Error(`Incomplete model response: ${response.stopReason}`);
           output = validateResult(response.text, people, raw + (savedProfile ? JSON.stringify(savedProfile) : ""));
+          if (output.visitor_profile) output.visitor_profile = minimizeVisitorProfile(output.visitor_profile);
           if (Date.now() >= deadline) throw new Error("AI request deadline exceeded");
           break;
         } catch (malformed) {
@@ -161,9 +162,14 @@ export class MatchmakingService {
     }
     await this.reserve(sessionId, "rewrite", text);
     try {
+      const savedVisitor = resultSchema.shape.visitor_profile.safeParse(session.edited_profile);
+      const visitorProfile = connection && connection.deck_id !== session.deck_id
+        ? connection.visitor_profile
+        : savedVisitor.success && savedVisitor.data
+          ? savedVisitor.data
+          : deck.success ? deck.data.visitor_profile : null;
       const response = await this.call(REWRITE_SYSTEM, taggedData("rewrite_context", {
-        visitor_profile: connection && connection.deck_id !== session.deck_id
-          ? connection.visitor_profile : session.edited_profile ?? (deck.success ? deck.data.visitor_profile : null),
+        visitor_profile: visitorProfile ? minimizeVisitorProfile(visitorProfile) : null,
         person, why_connect: match.why_connect, previous_icebreaker: match.icebreaker,
       }), REWRITE_MAX_TOKENS, Date.now() + ATTEMPT_TIMEOUT_MS);
       if (response.stopReason !== "end_turn") throw new Error("Incomplete rewrite response");
@@ -208,7 +214,8 @@ export class MatchmakingService {
       const user = taggedData("reply_context", {
         person: { first_name: profile.first_name, school: profile.school, major: profile.major, year: profile.year,
           headline: profile.headline, career_goals: profile.career_goals, interests: profile.interests, ask_me_about: profile.ask_me_about },
-        visitor_profile: connection.visitor_profile, why_connect: connection.why_connect,
+        visitor_profile: connection.visitor_profile ? minimizeVisitorProfile(connection.visitor_profile) : null,
+        why_connect: connection.why_connect,
         visitor_message: connection.icebreaker, previous_reply: parsed.data.regenerate ? connection.reply?.text ?? null : null,
       });
       let reply = "";

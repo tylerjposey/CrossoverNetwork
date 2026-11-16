@@ -2,6 +2,8 @@ import type { Pool } from "pg";
 import { GetCrossoverConnectionsResponse } from "@workspace/api-zod";
 import { DeckActionError } from "./deck-store";
 import { MatchmakingStore } from "./matchmaking/store";
+import { resultSchema } from "./matchmaking/validate";
+import { minimizeVisitorProfile } from "./matchmaking/input";
 import { nextStep } from "./next-step";
 
 const connectionSchema = GetCrossoverConnectionsResponse.shape.connections.element;
@@ -16,11 +18,16 @@ export class ConnectionStore extends MatchmakingStore {
        ORDER BY s.id DESC`, [sessionId, id ?? null],
     );
     return rows.map((row) => {
+      const visitor = resultSchema.shape.visitor_profile.safeParse(row.match_snapshot?.visitor_profile);
       const base = {
         ...row.match_snapshot, id: row.id, deck_id: row.deck_id,
         direction: row.direction, profile: row.profile, created_at: row.created_at.toISOString(),
       };
-      return connectionSchema.parse({ ...base, next_step: nextStep(base), reply: row.match_snapshot?.reply ?? null });
+      return connectionSchema.parse({
+        ...base,
+        visitor_profile: visitor.success && visitor.data ? minimizeVisitorProfile(visitor.data) : null,
+        next_step: nextStep(base), reply: row.match_snapshot?.reply ?? null,
+      });
     });
   }
   async get(sessionId: string, id: number, database: Queryable = this.database) {

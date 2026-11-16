@@ -114,6 +114,7 @@ export function SwipeDeck({
       <div className="mt-2 flex gap-1" aria-hidden>
         {order.map((id) => <span key={id} className={`h-1 flex-1 rounded-full transition-colors ${swiped.has(id) ? 'grad-accent' : id === currentId ? 'bg-foreground/60' : 'bg-muted'}`} />)}
       </div>
+      <p className="mt-2 text-xs text-muted-foreground" data-testid="text-ai-match-disclaimer">Matches are made by AI. AI can make mistakes.</p>
       <DeckFilterBar active={activeFilter} options={state.filter_options ?? []} disabled={locked} onChange={onFilter} />
 
       {current ? (

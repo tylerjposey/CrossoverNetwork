@@ -4,7 +4,7 @@ import { useDictation } from '@/hooks/use-dictation';
 
 const MAX = 1000;
 const PLACEHOLDER =
-  "I'm Priya, a junior at UT Austin studying industrial engineering. After graduation I want to work in supply chain strategy, ideally somewhere tackling climate logistics. Outside of class I run with a 5am club, build tiny Arduino projects, and volunteer teaching Excel at the public library.";
+  "I'm studying industrial engineering at UT Austin. I hope to work in supply chain strategy, especially climate logistics. Outside of class I run with a 5am club, build tiny Arduino projects, and volunteer teaching Excel at the public library.";
 
 export function Onboarding({
   text, setText, remaining, onBuild, building, error, notice, hasDeck, onBackToDeck,
@@ -39,8 +39,13 @@ export function Onboarding({
         className="mt-6 rounded-[24px] border border-card-border bg-card p-4"
         onSubmit={(e) => { e.preventDefault(); if (!disabled) onBuild(); }}
       >
+        <p id="about-privacy" className="mb-4 rounded-2xl border border-border bg-background/50 p-3 text-xs leading-relaxed text-muted-foreground" data-testid="text-privacy-notice">
+          Crossover saves your introduction, profile edits, and deck choices or connections; your input and AI results may also appear on public History.
+          {' '}When you build a deck, rewrite an icebreaker, or request a simulated reply, relevant text and profile details go to Anthropic's Claude Haiku model.
+          {' '}Select Delete my data at the bottom of any page to erase your saved introduction, profile, deck, connections, and History entries; anonymous AI-call counts remain for the daily cap, and requests already sent to Anthropic cannot be erased here.
+        </p>
         <label htmlFor="about" className="block text-sm font-semibold leading-snug">
-          Tell us about you: your school, major, what you want to do after graduation, and what you're into outside of class. You can also paste a resume summary or LinkedIn About section.
+          Tell us about you: your school, major or field, what you want to do next, and one or two interests. Don't include your name, contact details, or unrelated personal information.
         </label>
         <textarea
           id="about"
@@ -51,7 +56,7 @@ export function Onboarding({
           maxLength={MAX}
           rows={7}
           placeholder={PLACEHOLDER}
-          aria-describedby="about-count about-disclosure about-dictation-status"
+          aria-describedby="about-count about-disclosure about-dictation-status about-privacy"
           className="mt-3 w-full resize-none rounded-2xl border border-input bg-background/60 p-3.5 text-[15px] leading-relaxed placeholder:text-muted-foreground/60 focus:border-[hsl(var(--ring))] focus:outline-none"
         />
         <div className="mt-2">
@@ -75,7 +80,7 @@ export function Onboarding({
         </div>
         <div className="mt-2 flex items-start justify-between gap-3">
           <p id="about-disclosure" className="text-xs leading-relaxed text-muted-foreground" data-testid="text-disclosure">
-            What you enter and your results appear anonymously on the public History page. Don't include contact info.
+            Your submitted introduction and results are visible on the public History page.
           </p>
           <span id="about-count" data-testid="text-char-count" aria-live="polite" className={`shrink-0 font-mono text-xs ${text.length > 900 ? 'text-[hsl(45_95%_72%)]' : 'text-muted-foreground'}`}>
             {text.length}/{MAX}

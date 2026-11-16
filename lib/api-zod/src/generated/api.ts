@@ -9,6 +9,12 @@ import * as zod from 'zod';
 
 
 /**
+ * @summary Permanently delete this anonymous visitor's Crossover data
+ */
+export const DeleteCrossoverDataResponse = zod.void()
+
+
+/**
  * @summary Every saved Connect and Super Connect in this anonymous session
  */
 export const getCrossoverConnectionsResponseConnectionsItemVisitorProfileOneFirstNameMax = 100;

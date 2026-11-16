@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
 import { StreakChip } from '@/components/crossover/streak-chip';
+import { PrivacyControls } from '@/components/crossover/privacy-controls';
 
 export function usePageMeta(title: string, description: string) {
   useEffect(() => {
@@ -69,6 +70,9 @@ export function Shell({ children }: { children: ReactNode }) {
             <Link href="/" className="underline-offset-4 hover:text-foreground hover:underline" data-testid="link-footer-home">Home</Link>
             <Link href="/connections" className="underline-offset-4 hover:text-foreground hover:underline" data-testid="link-footer-connections">Connections</Link>
             <Link href="/history" className="underline-offset-4 hover:text-foreground hover:underline" data-testid="link-footer-history">History</Link>
+          </div>
+          <div className="mt-3">
+            <PrivacyControls />
           </div>
         </footer>
       </div>

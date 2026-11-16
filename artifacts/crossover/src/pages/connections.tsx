@@ -75,6 +75,7 @@ export default function Connections() {
       <p className="mt-1 text-sm text-muted-foreground" data-testid="text-connections-count">
         {connQ.data ? `${list.length} saved this session, across every deck.` : 'Everyone you connected with this session.'}
       </p>
+      <p className="mt-2 text-xs text-muted-foreground" data-testid="text-ai-match-disclaimer">Matches are made by AI. AI can make mistakes.</p>
     </div>
     {body}
   </Shell>;

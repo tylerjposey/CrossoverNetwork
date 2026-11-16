@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useLocation } from 'wouter';
 import { useDeleteCrossoverData } from '@workspace/api-client-react';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -10,7 +9,6 @@ import {
 
 export function PrivacyControls() {
   const queryClient = useQueryClient();
-  const [, setLocation] = useLocation();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState('');
   const deletion = useDeleteCrossoverData({ mutation: { retry: false } });
@@ -23,7 +21,9 @@ export function PrivacyControls() {
       queryClient.clear();
       try { window.localStorage.removeItem('crossover.streak.v1'); } catch { /* Storage may be unavailable. */ }
       setOpen(false);
-      setLocation('/');
+      // A full navigation discards unsaved component drafts as well as the
+      // query cache, including when deletion starts on the home route.
+      window.location.replace(import.meta.env.BASE_URL);
     } catch {
       setError("We couldn't delete your data. Please try again.");
     }

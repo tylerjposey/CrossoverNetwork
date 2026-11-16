@@ -77,6 +77,7 @@ export function Celebration({ connection, remaining, onClose }: { connection: Co
             You and <span className="font-semibold text-foreground">{p.first_name}</span> ({p.major}, {p.school}) - {connection.match_score} match
           </p>
           <p className="rise mx-auto mt-3 max-w-[34ch] text-sm leading-relaxed">{connection.why_connect}</p>
+          <p className="mt-2 text-xs text-muted-foreground">Matches are made by AI. AI can make mistakes.</p>
           <div className="rise mx-auto max-w-[36ch]"><NextStepCard step={connection.next_step} testId="text-celebration-next-step" /></div>
         </div>
         <div className="rise mt-5 rounded-[24px] border border-card-border bg-card p-4 text-left">

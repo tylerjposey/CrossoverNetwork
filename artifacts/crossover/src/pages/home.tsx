@@ -4,8 +4,9 @@ import {
   useGetCrossoverState, getGetCrossoverStateQueryKey, useGetCrossoverProfiles, getGetCrossoverProfilesQueryKey,
   getGetCrossoverHistoryQueryKey, useBuildCrossoverDeck, useUpdateCrossoverProfile, useConfirmCrossoverProfile,
   useCreateCrossoverSwipe, useUndoCrossoverSwipe, useGetCrossoverConnections, getGetCrossoverConnectionsQueryKey,
-  useSetCrossoverDeckFilter, type Connection, type ConnectionList, type DeckFilter, type VisitorProfile, type VisitorState,
+  useSetCrossoverDeckFilter, type Connection, type ConnectionList, type DeckAnswers, type DeckFilter, type VisitorProfile, type VisitorState,
 } from '@workspace/api-client-react';
+import { answersFromState, emptyAnswers, toAnswersPayload } from '@/lib/answers';
 import { ErrorCard, Shell, usePageMeta } from '@/components/crossover/shell';
 import { Onboarding } from '@/components/crossover/onboarding';
 import { BuildLoading } from '@/components/crossover/build-loading';
@@ -55,14 +56,14 @@ export default function Home() {
   const filter = useSetCrossoverDeckFilter();
 
   const [mode, setMode] = useState<Mode>('auto');
-  const [text, setText] = useState('');
+  const [answers, setAnswers] = useState<DeckAnswers>(emptyAnswers);
   const [buildErr, setBuildErr] = useState<string | null>(null);
   const [profileErr, setProfileErr] = useState<string | null>(null);
   const [deckErr, setDeckErr] = useState<string | null>(null);
   const seeded = useRef(false);
 
   useEffect(() => {
-    if (state && !seeded.current) { seeded.current = true; setText(state.input_text ?? ''); }
+    if (state && !seeded.current) { seeded.current = true; setAnswers(answersFromState(state)); }
   }, [state]);
 
   const put = (s: VisitorState) => qc.setQueryData(key, s);
@@ -74,7 +75,7 @@ export default function Home() {
   const onBuild = async () => {
     setBuildErr(null);
     try {
-      await build.mutateAsync({ data: { input_text: text } });
+      await build.mutateAsync({ data: { answers: toAnswersPayload(answers) } });
       void qc.invalidateQueries({ queryKey: getGetCrossoverHistoryQueryKey() });
       await qc.invalidateQueries({ queryKey: key });
       setMode('auto');
@@ -158,7 +159,7 @@ export default function Home() {
     const notice = deck?.insufficient_input ? deck.reason ?? 'We need a bit more to go on. Add your goals and interests.' : null;
     if (!usable || mode === 'input') {
       body = (
-        <Onboarding text={text} setText={setText} remaining={state.remaining_builds} onBuild={onBuild} building={build.isPending}
+        <Onboarding answers={answers} setAnswers={setAnswers} remaining={state.remaining_builds} onBuild={onBuild} building={build.isPending}
           error={buildErr} notice={mode === 'input' ? null : notice} hasDeck={usable} onBackToDeck={() => setMode('auto')} />
       );
     } else if (!state.profile_confirmed || mode === 'profile') {

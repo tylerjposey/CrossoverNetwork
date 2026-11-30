@@ -17,7 +17,19 @@ Stop after each of the five requested build phases, explain what was built and e
 
 Public history must show ALL sample and real records across sessions, newest first, with a Your run badge for current-session records.
 **Why:** The user says graders may inspect history from a different browser session and the assignment requires every use to be shown.
-**How to apply:** Redact emails, phone numbers and URLs to "[removed]" server-side before returning input or AI output for public display. Keep originals server-side only; never expose session identifiers. Show the user's exact public-history disclosure under the onboarding text box.
+**How to apply:** Redact emails, phone numbers and URLs to "[removed]" server-side before returning input or AI output for public display. Keep originals server-side only; never expose session identifiers. The later privacy audit supersedes the original disclosure copy and placement: explain collection, Anthropic recipients, public History, and deletion before the first input.
+
+Keep matching inputs focused on school, field, career goals, and interests rather than full resumes, names, or study year.
+**Why:** The user's approved privacy audit calls for collecting only necessary matching information and no longer inviting full resume or LinkedIn text.
+**How to apply:** Do not reintroduce name/year collection or resume-pasting invitations as part of unrelated UI work. Preserve the browser dictation option.
+
+Provide self-service deletion for the current anonymous browser, without deleting another visitor's or fictional sample data.
+**Why:** The user chose a Delete my data button when asked how the privacy disclosure should describe deletion.
+**How to apply:** Preserve confirmation, removal from public History, and an honest boundary that the app cannot erase data already sent to Anthropic. Retain only unlinked AI-call counts needed to preserve the global daily cap.
+
+The user says the Anthropic account spending limit is set to $5.
+**Why:** The approved audit explicitly says no change is needed to API-key storage or spending settings.
+**How to apply:** Leave these settings alone unless requested; this is user-provided information, not an independently verified billing setting.
 
 Limit AI usage globally to 200 logical calls per UTC day, configurable through one constant, as well as five per visitor per rolling hour.
 **Why:** The user explicitly added a database-backed global daily cap.

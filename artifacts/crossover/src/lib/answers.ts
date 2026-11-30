@@ -47,9 +47,9 @@ export function toAnswersPayload(a: DeckAnswers): DeckAnswers {
     career_paths: a.career_paths,
     industries: a.industries,
     hobbies: a.hobbies,
-    first_name: optional(a.first_name),
+    first_name: null, // not collected (privacy audit)
     school: optional(a.school),
-    year: optional(a.year),
+    year: null, // not collected (privacy audit)
     about: optional(a.about),
   };
 }

@@ -324,14 +324,18 @@ try {
     const built = await service.build(id, { answers: alexAnswers }, people);
     assert.equal(requests.length, 1);
     const saved = await decks.session(id);
-    assert.deepEqual(saved.answers, alexAnswers);
-    assert.equal(saved.input_text, composeInputText(alexAnswers));
-    assert.deepEqual((await decks.state(id)).answers, alexAnswers);
+    // Privacy audit: name and study year are dropped before saving, composing or sending.
+    const kept = { ...alexAnswers, first_name: null, year: null };
+    assert.deepEqual(saved.answers, kept);
+    assert.equal(saved.input_text, composeInputText(kept));
+    const visitorSent = JSON.stringify([sentTag(requests[0]!, "visitor_text"), sentTag(requests[0]!, "visitor_answers")]);
+    assert(!/Alex|Junior/.test(String(saved.input_text)) && !/Alex|Junior/.test(visitorSent));
+    assert.deepEqual((await decks.state(id)).answers, kept);
     const sent = sentProfiles(requests[0]!);
     assert(sent.length > 10 && sent.length <= 30, `sent ${sent.length}`);
     assert(sent.every((p) => p.career_path === careerPathOf(people.find((q) => q.id === p.id)!)));
-    assert.deepEqual(sentTag(requests[0]!, "visitor_answers"), alexAnswers);
-    assert(requests[0]!.user.includes(taggedData("visitor_text", composeInputText(alexAnswers))));
+    assert.deepEqual(sentTag(requests[0]!, "visitor_answers"), kept);
+    assert(requests[0]!.user.includes(taggedData("visitor_text", composeInputText(kept))));
     assert.equal(built.result.matches.length, 10);
     console.log("PASS answers build: saves answers + composed text, sends tagged answers and a <=30 shortlist with career paths");
 
@@ -377,7 +381,7 @@ try {
     assert.equal(requests.length, 0);
     assert.equal(await reservations(id), 0);
     assert.equal(await decks.remaining(id), 5);
-    assert.deepEqual((await decks.session(id)).answers, alexAnswers);
+    assert.deepEqual((await decks.session(id)).answers, { ...alexAnswers, first_name: null, year: null });
     const log = (await database.query("SELECT status,ai_output FROM usage_log WHERE session_id=$1", [id])).rows;
     assert.deepEqual(log, [{ status: "invalid_input", ai_output: { reason: ROSTER_EXHAUSTED_MESSAGE } }]);
     console.log("PASS roster exhausted: friendly 422 before any reservation or AI call; answers kept for refresh");
@@ -432,19 +436,20 @@ try {
       industries: INDUSTRIES.slice(0, 6).map((i) => i.id), hobbies: Array.from({ length: 8 }, (_, i) => `${"abcdefgh"[i]}${"h".repeat(39)}`),
       first_name: "F".repeat(100), school: "S".repeat(150), year: "Y".repeat(100), about: "A".repeat(280) };
     assert(BuildCrossoverDeckBody.strict().safeParse({ answers: max }).success);
-    const text = composeInputText(max);
+    // Name and year are dropped server-side (privacy audit), so compose what is actually sent.
+    const text = composeInputText({ ...max, first_name: null, year: null });
     const asShown = (label: string, value: string) => text.includes(`${label}: ${value}.`) ? value
       : new RegExp(`${label}: ([^…]+)…`).exec(text)?.[1] ?? null;
-    const visitorProfile = { first_name: asShown("Name", max.first_name!), school: asShown("School", max.school!),
-      major: asShown("Major", max.major), year: asShown("Year", max.year!), career_goals: "Explore careers", interests: max.hobbies };
+    const visitorProfile = { first_name: null, school: asShown("School", max.school!),
+      major: asShown("Major", max.major), year: null, career_goals: "Explore careers", interests: max.hobbies };
     assert.equal(visitorProfile.major, max.major);
-    assert(visitorProfile.year === null || visitorProfile.year.length < 100, "year expected to be truncated");
+    assert(!/Name:|Year:/.test(text));
     const id = await session();
     const { requests, service } = recording(visitorProfile);
     const built = await service.build(id, { answers: max }, people);
     assert.equal(requests.length, 1);
     assert.deepEqual(built.result.visitor_profile, visitorProfile);
-    assert.deepEqual((await decks.session(id)).answers, max);
+    assert.deepEqual((await decks.session(id)).answers, { ...max, first_name: null, year: null });
     console.log("PASS max-length answers: truncated composed text still grounds the visitor profile");
   }
   {

@@ -90,6 +90,11 @@ export function Onboarding({
           if (e.target.id !== 'hobby-other') e.target.blur();
         }}
       >
+        <p id="about-privacy" className="rounded-2xl border border-border bg-background/50 p-3 text-xs leading-relaxed text-muted-foreground" data-testid="text-privacy-notice">
+          Crossover saves your answers, profile edits, and deck choices or connections; your answers and AI results may also appear on public History.
+          {' '}When you build a deck, rewrite an icebreaker, or request a simulated reply, relevant text and profile details go to Anthropic's Claude Haiku model.
+          {' '}Select Delete my data at the bottom of any page to erase your saved answers, profile, deck, connections, and History entries; anonymous AI-call counts remain for the daily cap, and requests already sent to Anthropic cannot be erased here.
+        </p>
         <div>
           <label htmlFor="major" className={label}>1. What's your major?</label>
           <input
@@ -147,22 +152,11 @@ export function Onboarding({
 
         <fieldset className="min-w-0 space-y-4">
           <legend className={label}>5. A little more (optional)</legend>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div>
-              <label htmlFor="first-name" className="block text-xs font-semibold text-muted-foreground">First name</label>
-              <input id="first-name" data-testid="input-first-name" value={answers.first_name ?? ''} maxLength={100} autoComplete="given-name" enterKeyHint="done"
-                onChange={(e) => update({ first_name: e.target.value })} className={input} />
-            </div>
-            <div>
-              <label htmlFor="school" className="block text-xs font-semibold text-muted-foreground">School</label>
-              <input id="school" data-testid="input-school" value={answers.school ?? ''} maxLength={150} enterKeyHint="done"
-                onChange={(e) => update({ school: e.target.value })} className={input} />
-            </div>
-            <div>
-              <label htmlFor="year" className="block text-xs font-semibold text-muted-foreground">Year</label>
-              <input id="year" data-testid="input-year" value={answers.year ?? ''} maxLength={100} placeholder="e.g. Junior" enterKeyHint="done"
-                onChange={(e) => update({ year: e.target.value })} className={input} />
-            </div>
+          {/* Name and study year are intentionally not collected (privacy audit). */}
+          <div>
+            <label htmlFor="school" className="block text-xs font-semibold text-muted-foreground">School</label>
+            <input id="school" data-testid="input-school" value={answers.school ?? ''} maxLength={150} enterKeyHint="done"
+              onChange={(e) => update({ school: e.target.value })} className={input} />
           </div>
           <div>
             <div className="flex items-end justify-between gap-3">
@@ -175,7 +169,7 @@ export function Onboarding({
               id="about" data-testid="input-about" value={about} maxLength={ABOUT_MAX} readOnly={dictation.active} enterKeyHint="done"
               onChange={(e) => update({ about: e.target.value.slice(0, ABOUT_MAX) })}
               placeholder="e.g. I like fixing messy spreadsheets and want to learn how companies use data."
-              aria-describedby="about-count about-disclosure about-dictation-status" className={input}
+              aria-describedby="about-count about-disclosure about-dictation-status about-privacy" className={input}
             />
             <div className="mt-2">
               <button
@@ -201,7 +195,7 @@ export function Onboarding({
 
         <div>
           <p id="about-disclosure" className="text-xs leading-relaxed text-muted-foreground" data-testid="text-disclosure">
-            What you enter and your results appear anonymously on the public History page. Don't include contact info.
+            Your submitted answers and results are visible on the public History page. Don't include your name, contact details, or unrelated personal information.
           </p>
           {notice && <p className="mt-3 rounded-2xl bg-[hsl(45_95%_60%/.12)] p-3 text-sm text-[hsl(45_95%_78%)]" data-testid="text-insufficient">{notice}</p>}
           {error && <p role="alert" className="mt-3 rounded-2xl bg-[hsl(352_85%_62%/.14)] p-3 text-sm text-[hsl(352_90%_82%)]" data-testid="text-build-error">{error}</p>}

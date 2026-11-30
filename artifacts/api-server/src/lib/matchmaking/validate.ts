@@ -38,7 +38,7 @@ export function validateResult(raw: string, people: Profile[], source: string): 
     throw new Error("Unknown or duplicate profile IDs");
   }
   const sourceNormalized = ` ${normalize(source)} `;
-  for (const key of ["first_name", "school", "major", "year"] as const) {
+  for (const key of ["school", "major"] as const) {
     const fact = result.visitor_profile[key];
     if (fact && !sourceNormalized.includes(` ${normalize(fact)} `)) throw new Error(`Visitor ${key} not grounded in supplied text`);
   }

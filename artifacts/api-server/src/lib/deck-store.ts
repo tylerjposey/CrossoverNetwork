@@ -2,6 +2,7 @@ import type { Pool, PoolClient } from "pg";
 import { GetCrossoverStateResponse } from "@workspace/api-zod";
 import { MatchmakingStore } from "./matchmaking/store";
 import { resultSchema, type MatchmakingResult } from "./matchmaking/validate";
+import { minimizeVisitorProfile } from "./matchmaking/input";
 import { VISITOR_HOURLY_AI_CAP } from "./matchmaking/config";
 import { deckView, parseFilter, available, type DeckFilter, type FilterPerson, type Visitor } from "./deck-filter";
 
@@ -25,7 +26,7 @@ function visitorOf(session: Record<string, unknown>, deck: MatchmakingResult | n
   const parsed = resultSchema.shape.visitor_profile.safeParse(
     session.edited_profile ?? session.visitor_profile ?? deck?.visitor_profile ?? null,
   );
-  return parsed.success ? parsed.data : null;
+  return parsed.success && parsed.data ? minimizeVisitorProfile(parsed.data) : null;
 }
 // The single source of the (possibly filtered) card order for state AND swipes.
 async function viewFor(database: Queryable, session: Record<string, unknown>, deck: MatchmakingResult, deckId: string,
@@ -42,7 +43,10 @@ export class DeckStore extends MatchmakingStore {
     if (!rows[0]) throw new Error("Anonymous session missing");
     const session = rows[0].data as Record<string, unknown>;
     const parsed = resultSchema.safeParse(session.deck);
-    const deck = parsed.success ? parsed.data : null;
+    const deck = parsed.success ? {
+      ...parsed.data,
+      visitor_profile: parsed.data.visitor_profile ? minimizeVisitorProfile(parsed.data.visitor_profile) : null,
+    } : null;
     const deckId = typeof session.deck_id === "string" && deck ? session.deck_id : null;
     const profile = visitorOf(session, deck);
     const { rows: swipes } = await database.query(
@@ -116,10 +120,10 @@ export class DeckStore extends MatchmakingStore {
 
   async edit(sessionId: string, deckId: string, profile: NonNullable<MatchmakingResult["visitor_profile"]>) {
     const clean = {
-      first_name: profile.first_name?.trim() || null,
+      first_name: null,
       school: profile.school?.trim() || null,
       major: profile.major?.trim() || null,
-      year: profile.year?.trim() || null,
+      year: null,
       career_goals: profile.career_goals.trim(),
       interests: [...new Set(profile.interests.map((s) => s.trim()).filter(Boolean))],
     };
@@ -158,7 +162,7 @@ export class DeckStore extends MatchmakingStore {
       await client.query(
         "INSERT INTO swipes(session_id,deck_id,profile_id,direction,match_snapshot) VALUES($1,$2,$3,$4,$5)",
         [sessionId, deckId, profileId, direction, JSON.stringify({
-          ...match, visitor_profile: session.edited_profile ?? deck.visitor_profile,
+          ...match, visitor_profile: visitorOf(session, deck),
         })],
       );
     });

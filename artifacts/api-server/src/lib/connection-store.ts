@@ -3,6 +3,7 @@ import { GetCrossoverConnectionsResponse } from "@workspace/api-zod";
 import { DeckActionError } from "./deck-store";
 import { MatchmakingStore } from "./matchmaking/store";
 import { nextStep } from "./next-step";
+import { withCareerPath } from "./sample-profiles";
 
 const connectionSchema = GetCrossoverConnectionsResponse.shape.connections.element;
 type Queryable = Pick<Pool, "query">;
@@ -18,7 +19,7 @@ export class ConnectionStore extends MatchmakingStore {
     return rows.map((row) => {
       const base = {
         ...row.match_snapshot, id: row.id, deck_id: row.deck_id,
-        direction: row.direction, profile: row.profile, created_at: row.created_at.toISOString(),
+        direction: row.direction, profile: withCareerPath(row.profile), created_at: row.created_at.toISOString(),
       };
       return connectionSchema.parse({ ...base, next_step: nextStep(base), reply: row.match_snapshot?.reply ?? null });
     });

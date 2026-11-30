@@ -5,8 +5,13 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { DeckAnswers } from './deckAnswers';
 
+/**
+ * At least one of input_text or answers is required
+ */
 export interface DeckInput {
   /** @maxLength 1000 */
-  input_text: string;
+  input_text?: string;
+  answers?: DeckAnswers;
 }

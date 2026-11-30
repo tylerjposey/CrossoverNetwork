@@ -255,6 +255,17 @@ export function careerPathOf(p: { first_name: string; school: string; major: str
   return path;
 }
 
+/**
+ * A profile as the API emits it: career_path is always computed at read time
+ * (never stored), so old swipe snapshots and every response agree. A row that
+ * is not on the roster falls back to "exploring" instead of failing the request.
+ */
+export function withCareerPath<T extends { first_name: string; school: string; major: string }>(row: T): T & { career_path: CareerPathId } {
+  let career_path: CareerPathId;
+  try { career_path = careerPathOf(row); } catch { career_path = "exploring"; }
+  return { ...row, career_path };
+}
+
 export const sampleProfiles: NewProfile[] = [...people, ...morePeople].map(([first_name, school, major, year, headline, career_goals, interests, ask_me_about]) => ({
   first_name, school, major, year, headline, career_goals, interests, ask_me_about, is_sample: true,
 }));

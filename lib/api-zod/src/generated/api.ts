@@ -51,7 +51,8 @@ export const GetCrossoverConnectionsResponse = zod.object({
   "career_goals": zod.string(),
   "interests": zod.array(zod.string()),
   "ask_me_about": zod.string(),
-  "is_sample": zod.boolean()
+  "is_sample": zod.boolean(),
+  "career_path": zod.enum(['consulting', 'business_analyst', 'product', 'data_analytics', 'cybersecurity', 'it_project_management', 'erp_crm', 'ux', 'sales_engineering', 'software', 'finance', 'marketing', 'healthcare', 'engineering', 'education', 'research', 'design', 'public_service', 'entrepreneurship', 'exploring'])
 }),
   "visitor_profile": zod.union([zod.object({
   "first_name": zod.string().max(getCrossoverConnectionsResponseConnectionsItemVisitorProfileOneFirstNameMax).nullable(),
@@ -135,7 +136,8 @@ export const EditCrossoverIcebreakerResponse = zod.object({
   "career_goals": zod.string(),
   "interests": zod.array(zod.string()),
   "ask_me_about": zod.string(),
-  "is_sample": zod.boolean()
+  "is_sample": zod.boolean(),
+  "career_path": zod.enum(['consulting', 'business_analyst', 'product', 'data_analytics', 'cybersecurity', 'it_project_management', 'erp_crm', 'ux', 'sales_engineering', 'software', 'finance', 'marketing', 'healthcare', 'engineering', 'education', 'research', 'design', 'public_service', 'entrepreneurship', 'exploring'])
 }),
   "visitor_profile": zod.union([zod.object({
   "first_name": zod.string().max(editCrossoverIcebreakerResponseVisitorProfileOneFirstNameMax).nullable(),
@@ -217,7 +219,8 @@ export const SimulateCrossoverReplyResponse = zod.object({
   "career_goals": zod.string(),
   "interests": zod.array(zod.string()),
   "ask_me_about": zod.string(),
-  "is_sample": zod.boolean()
+  "is_sample": zod.boolean(),
+  "career_path": zod.enum(['consulting', 'business_analyst', 'product', 'data_analytics', 'cybersecurity', 'it_project_management', 'erp_crm', 'ux', 'sales_engineering', 'software', 'finance', 'marketing', 'healthcare', 'engineering', 'education', 'research', 'design', 'public_service', 'entrepreneurship', 'exploring'])
 }),
   "visitor_profile": zod.union([zod.object({
   "first_name": zod.string().max(simulateCrossoverReplyResponseConnectionVisitorProfileOneFirstNameMax).nullable(),
@@ -279,6 +282,27 @@ export const UpdateCrossoverProfileBody = zod.object({
   "interests": zod.array(zod.string().max(updateCrossoverProfileBodyProfileInterestsItemMax)).max(updateCrossoverProfileBodyProfileInterestsMax)
 })
 })
+
+export const updateCrossoverProfileResponseAnswersOneMajorMax = 150;
+
+export const updateCrossoverProfileResponseAnswersOneCareerPathsMax = 6;
+
+export const updateCrossoverProfileResponseAnswersOneIndustriesItemMax = 60;
+
+export const updateCrossoverProfileResponseAnswersOneIndustriesMin = 0;
+export const updateCrossoverProfileResponseAnswersOneIndustriesMax = 6;
+
+export const updateCrossoverProfileResponseAnswersOneHobbiesItemMax = 40;
+
+export const updateCrossoverProfileResponseAnswersOneHobbiesMax = 8;
+
+export const updateCrossoverProfileResponseAnswersOneFirstNameMax = 100;
+
+export const updateCrossoverProfileResponseAnswersOneSchoolMax = 150;
+
+export const updateCrossoverProfileResponseAnswersOneYearMax = 100;
+
+export const updateCrossoverProfileResponseAnswersOneAboutMax = 280;
 
 export const updateCrossoverProfileResponseRemainingBuildsMin = 0;
 export const updateCrossoverProfileResponseRemainingBuildsMax = 5;
@@ -342,6 +366,16 @@ export const updateCrossoverProfileResponseFilterOptionsItemRemainingMin = 0;
 
 export const UpdateCrossoverProfileResponse = zod.object({
   "input_text": zod.string(),
+  "answers": zod.union([zod.object({
+  "major": zod.string().min(1).max(updateCrossoverProfileResponseAnswersOneMajorMax),
+  "career_paths": zod.array(zod.enum(['consulting', 'business_analyst', 'product', 'data_analytics', 'cybersecurity', 'it_project_management', 'erp_crm', 'ux', 'sales_engineering', 'software', 'finance', 'marketing', 'healthcare', 'engineering', 'education', 'research', 'design', 'public_service', 'entrepreneurship', 'exploring'])).min(1).max(updateCrossoverProfileResponseAnswersOneCareerPathsMax),
+  "industries": zod.array(zod.string().max(updateCrossoverProfileResponseAnswersOneIndustriesItemMax)).min(updateCrossoverProfileResponseAnswersOneIndustriesMin).max(updateCrossoverProfileResponseAnswersOneIndustriesMax),
+  "hobbies": zod.array(zod.string().min(1).max(updateCrossoverProfileResponseAnswersOneHobbiesItemMax)).min(1).max(updateCrossoverProfileResponseAnswersOneHobbiesMax),
+  "first_name": zod.string().max(updateCrossoverProfileResponseAnswersOneFirstNameMax).nullish(),
+  "school": zod.string().max(updateCrossoverProfileResponseAnswersOneSchoolMax).nullish(),
+  "year": zod.string().max(updateCrossoverProfileResponseAnswersOneYearMax).nullish(),
+  "about": zod.string().max(updateCrossoverProfileResponseAnswersOneAboutMax).nullish()
+}),zod.null()]).describe('Structured start-page answers saved to this session, or null'),
   "remaining_builds": zod.number().int().min(updateCrossoverProfileResponseRemainingBuildsMin).max(updateCrossoverProfileResponseRemainingBuildsMax),
   "deck_id": zod.string().nullable(),
   "deck": zod.union([zod.object({
@@ -409,6 +443,27 @@ export const ConfirmCrossoverProfileBody = zod.object({
   "deck_id": zod.string().min(1)
 })
 
+export const confirmCrossoverProfileResponseAnswersOneMajorMax = 150;
+
+export const confirmCrossoverProfileResponseAnswersOneCareerPathsMax = 6;
+
+export const confirmCrossoverProfileResponseAnswersOneIndustriesItemMax = 60;
+
+export const confirmCrossoverProfileResponseAnswersOneIndustriesMin = 0;
+export const confirmCrossoverProfileResponseAnswersOneIndustriesMax = 6;
+
+export const confirmCrossoverProfileResponseAnswersOneHobbiesItemMax = 40;
+
+export const confirmCrossoverProfileResponseAnswersOneHobbiesMax = 8;
+
+export const confirmCrossoverProfileResponseAnswersOneFirstNameMax = 100;
+
+export const confirmCrossoverProfileResponseAnswersOneSchoolMax = 150;
+
+export const confirmCrossoverProfileResponseAnswersOneYearMax = 100;
+
+export const confirmCrossoverProfileResponseAnswersOneAboutMax = 280;
+
 export const confirmCrossoverProfileResponseRemainingBuildsMin = 0;
 export const confirmCrossoverProfileResponseRemainingBuildsMax = 5;
 
@@ -471,6 +526,16 @@ export const confirmCrossoverProfileResponseFilterOptionsItemRemainingMin = 0;
 
 export const ConfirmCrossoverProfileResponse = zod.object({
   "input_text": zod.string(),
+  "answers": zod.union([zod.object({
+  "major": zod.string().min(1).max(confirmCrossoverProfileResponseAnswersOneMajorMax),
+  "career_paths": zod.array(zod.enum(['consulting', 'business_analyst', 'product', 'data_analytics', 'cybersecurity', 'it_project_management', 'erp_crm', 'ux', 'sales_engineering', 'software', 'finance', 'marketing', 'healthcare', 'engineering', 'education', 'research', 'design', 'public_service', 'entrepreneurship', 'exploring'])).min(1).max(confirmCrossoverProfileResponseAnswersOneCareerPathsMax),
+  "industries": zod.array(zod.string().max(confirmCrossoverProfileResponseAnswersOneIndustriesItemMax)).min(confirmCrossoverProfileResponseAnswersOneIndustriesMin).max(confirmCrossoverProfileResponseAnswersOneIndustriesMax),
+  "hobbies": zod.array(zod.string().min(1).max(confirmCrossoverProfileResponseAnswersOneHobbiesItemMax)).min(1).max(confirmCrossoverProfileResponseAnswersOneHobbiesMax),
+  "first_name": zod.string().max(confirmCrossoverProfileResponseAnswersOneFirstNameMax).nullish(),
+  "school": zod.string().max(confirmCrossoverProfileResponseAnswersOneSchoolMax).nullish(),
+  "year": zod.string().max(confirmCrossoverProfileResponseAnswersOneYearMax).nullish(),
+  "about": zod.string().max(confirmCrossoverProfileResponseAnswersOneAboutMax).nullish()
+}),zod.null()]).describe('Structured start-page answers saved to this session, or null'),
   "remaining_builds": zod.number().int().min(confirmCrossoverProfileResponseRemainingBuildsMin).max(confirmCrossoverProfileResponseRemainingBuildsMax),
   "deck_id": zod.string().nullable(),
   "deck": zod.union([zod.object({
@@ -539,6 +604,27 @@ export const SetCrossoverDeckFilterBody = zod.object({
   "filter": zod.enum(['all', 'other_schools', 'other_majors', 'shared_interests', 'similar_goals'])
 })
 
+export const setCrossoverDeckFilterResponseAnswersOneMajorMax = 150;
+
+export const setCrossoverDeckFilterResponseAnswersOneCareerPathsMax = 6;
+
+export const setCrossoverDeckFilterResponseAnswersOneIndustriesItemMax = 60;
+
+export const setCrossoverDeckFilterResponseAnswersOneIndustriesMin = 0;
+export const setCrossoverDeckFilterResponseAnswersOneIndustriesMax = 6;
+
+export const setCrossoverDeckFilterResponseAnswersOneHobbiesItemMax = 40;
+
+export const setCrossoverDeckFilterResponseAnswersOneHobbiesMax = 8;
+
+export const setCrossoverDeckFilterResponseAnswersOneFirstNameMax = 100;
+
+export const setCrossoverDeckFilterResponseAnswersOneSchoolMax = 150;
+
+export const setCrossoverDeckFilterResponseAnswersOneYearMax = 100;
+
+export const setCrossoverDeckFilterResponseAnswersOneAboutMax = 280;
+
 export const setCrossoverDeckFilterResponseRemainingBuildsMin = 0;
 export const setCrossoverDeckFilterResponseRemainingBuildsMax = 5;
 
@@ -601,6 +687,16 @@ export const setCrossoverDeckFilterResponseFilterOptionsItemRemainingMin = 0;
 
 export const SetCrossoverDeckFilterResponse = zod.object({
   "input_text": zod.string(),
+  "answers": zod.union([zod.object({
+  "major": zod.string().min(1).max(setCrossoverDeckFilterResponseAnswersOneMajorMax),
+  "career_paths": zod.array(zod.enum(['consulting', 'business_analyst', 'product', 'data_analytics', 'cybersecurity', 'it_project_management', 'erp_crm', 'ux', 'sales_engineering', 'software', 'finance', 'marketing', 'healthcare', 'engineering', 'education', 'research', 'design', 'public_service', 'entrepreneurship', 'exploring'])).min(1).max(setCrossoverDeckFilterResponseAnswersOneCareerPathsMax),
+  "industries": zod.array(zod.string().max(setCrossoverDeckFilterResponseAnswersOneIndustriesItemMax)).min(setCrossoverDeckFilterResponseAnswersOneIndustriesMin).max(setCrossoverDeckFilterResponseAnswersOneIndustriesMax),
+  "hobbies": zod.array(zod.string().min(1).max(setCrossoverDeckFilterResponseAnswersOneHobbiesItemMax)).min(1).max(setCrossoverDeckFilterResponseAnswersOneHobbiesMax),
+  "first_name": zod.string().max(setCrossoverDeckFilterResponseAnswersOneFirstNameMax).nullish(),
+  "school": zod.string().max(setCrossoverDeckFilterResponseAnswersOneSchoolMax).nullish(),
+  "year": zod.string().max(setCrossoverDeckFilterResponseAnswersOneYearMax).nullish(),
+  "about": zod.string().max(setCrossoverDeckFilterResponseAnswersOneAboutMax).nullish()
+}),zod.null()]).describe('Structured start-page answers saved to this session, or null'),
   "remaining_builds": zod.number().int().min(setCrossoverDeckFilterResponseRemainingBuildsMin).max(setCrossoverDeckFilterResponseRemainingBuildsMax),
   "deck_id": zod.string().nullable(),
   "deck": zod.union([zod.object({
@@ -671,6 +767,27 @@ export const CreateCrossoverSwipeBody = zod.object({
   "direction": zod.enum(['left', 'right', 'super'])
 })
 
+export const createCrossoverSwipeResponseAnswersOneMajorMax = 150;
+
+export const createCrossoverSwipeResponseAnswersOneCareerPathsMax = 6;
+
+export const createCrossoverSwipeResponseAnswersOneIndustriesItemMax = 60;
+
+export const createCrossoverSwipeResponseAnswersOneIndustriesMin = 0;
+export const createCrossoverSwipeResponseAnswersOneIndustriesMax = 6;
+
+export const createCrossoverSwipeResponseAnswersOneHobbiesItemMax = 40;
+
+export const createCrossoverSwipeResponseAnswersOneHobbiesMax = 8;
+
+export const createCrossoverSwipeResponseAnswersOneFirstNameMax = 100;
+
+export const createCrossoverSwipeResponseAnswersOneSchoolMax = 150;
+
+export const createCrossoverSwipeResponseAnswersOneYearMax = 100;
+
+export const createCrossoverSwipeResponseAnswersOneAboutMax = 280;
+
 export const createCrossoverSwipeResponseRemainingBuildsMin = 0;
 export const createCrossoverSwipeResponseRemainingBuildsMax = 5;
 
@@ -733,6 +850,16 @@ export const createCrossoverSwipeResponseFilterOptionsItemRemainingMin = 0;
 
 export const CreateCrossoverSwipeResponse = zod.object({
   "input_text": zod.string(),
+  "answers": zod.union([zod.object({
+  "major": zod.string().min(1).max(createCrossoverSwipeResponseAnswersOneMajorMax),
+  "career_paths": zod.array(zod.enum(['consulting', 'business_analyst', 'product', 'data_analytics', 'cybersecurity', 'it_project_management', 'erp_crm', 'ux', 'sales_engineering', 'software', 'finance', 'marketing', 'healthcare', 'engineering', 'education', 'research', 'design', 'public_service', 'entrepreneurship', 'exploring'])).min(1).max(createCrossoverSwipeResponseAnswersOneCareerPathsMax),
+  "industries": zod.array(zod.string().max(createCrossoverSwipeResponseAnswersOneIndustriesItemMax)).min(createCrossoverSwipeResponseAnswersOneIndustriesMin).max(createCrossoverSwipeResponseAnswersOneIndustriesMax),
+  "hobbies": zod.array(zod.string().min(1).max(createCrossoverSwipeResponseAnswersOneHobbiesItemMax)).min(1).max(createCrossoverSwipeResponseAnswersOneHobbiesMax),
+  "first_name": zod.string().max(createCrossoverSwipeResponseAnswersOneFirstNameMax).nullish(),
+  "school": zod.string().max(createCrossoverSwipeResponseAnswersOneSchoolMax).nullish(),
+  "year": zod.string().max(createCrossoverSwipeResponseAnswersOneYearMax).nullish(),
+  "about": zod.string().max(createCrossoverSwipeResponseAnswersOneAboutMax).nullish()
+}),zod.null()]).describe('Structured start-page answers saved to this session, or null'),
   "remaining_builds": zod.number().int().min(createCrossoverSwipeResponseRemainingBuildsMin).max(createCrossoverSwipeResponseRemainingBuildsMax),
   "deck_id": zod.string().nullable(),
   "deck": zod.union([zod.object({
@@ -802,6 +929,27 @@ export const UndoCrossoverSwipeBody = zod.object({
   "swipe_id": zod.number().int().min(1)
 })
 
+export const undoCrossoverSwipeResponseAnswersOneMajorMax = 150;
+
+export const undoCrossoverSwipeResponseAnswersOneCareerPathsMax = 6;
+
+export const undoCrossoverSwipeResponseAnswersOneIndustriesItemMax = 60;
+
+export const undoCrossoverSwipeResponseAnswersOneIndustriesMin = 0;
+export const undoCrossoverSwipeResponseAnswersOneIndustriesMax = 6;
+
+export const undoCrossoverSwipeResponseAnswersOneHobbiesItemMax = 40;
+
+export const undoCrossoverSwipeResponseAnswersOneHobbiesMax = 8;
+
+export const undoCrossoverSwipeResponseAnswersOneFirstNameMax = 100;
+
+export const undoCrossoverSwipeResponseAnswersOneSchoolMax = 150;
+
+export const undoCrossoverSwipeResponseAnswersOneYearMax = 100;
+
+export const undoCrossoverSwipeResponseAnswersOneAboutMax = 280;
+
 export const undoCrossoverSwipeResponseRemainingBuildsMin = 0;
 export const undoCrossoverSwipeResponseRemainingBuildsMax = 5;
 
@@ -864,6 +1012,16 @@ export const undoCrossoverSwipeResponseFilterOptionsItemRemainingMin = 0;
 
 export const UndoCrossoverSwipeResponse = zod.object({
   "input_text": zod.string(),
+  "answers": zod.union([zod.object({
+  "major": zod.string().min(1).max(undoCrossoverSwipeResponseAnswersOneMajorMax),
+  "career_paths": zod.array(zod.enum(['consulting', 'business_analyst', 'product', 'data_analytics', 'cybersecurity', 'it_project_management', 'erp_crm', 'ux', 'sales_engineering', 'software', 'finance', 'marketing', 'healthcare', 'engineering', 'education', 'research', 'design', 'public_service', 'entrepreneurship', 'exploring'])).min(1).max(undoCrossoverSwipeResponseAnswersOneCareerPathsMax),
+  "industries": zod.array(zod.string().max(undoCrossoverSwipeResponseAnswersOneIndustriesItemMax)).min(undoCrossoverSwipeResponseAnswersOneIndustriesMin).max(undoCrossoverSwipeResponseAnswersOneIndustriesMax),
+  "hobbies": zod.array(zod.string().min(1).max(undoCrossoverSwipeResponseAnswersOneHobbiesItemMax)).min(1).max(undoCrossoverSwipeResponseAnswersOneHobbiesMax),
+  "first_name": zod.string().max(undoCrossoverSwipeResponseAnswersOneFirstNameMax).nullish(),
+  "school": zod.string().max(undoCrossoverSwipeResponseAnswersOneSchoolMax).nullish(),
+  "year": zod.string().max(undoCrossoverSwipeResponseAnswersOneYearMax).nullish(),
+  "about": zod.string().max(undoCrossoverSwipeResponseAnswersOneAboutMax).nullish()
+}),zod.null()]).describe('Structured start-page answers saved to this session, or null'),
   "remaining_builds": zod.number().int().min(undoCrossoverSwipeResponseRemainingBuildsMin).max(undoCrossoverSwipeResponseRemainingBuildsMax),
   "deck_id": zod.string().nullable(),
   "deck": zod.union([zod.object({
@@ -926,11 +1084,42 @@ export const UndoCrossoverSwipeResponse = zod.object({
  */
 export const buildCrossoverDeckBodyInputTextMax = 1000;
 
+export const buildCrossoverDeckBodyAnswersMajorMax = 150;
+
+export const buildCrossoverDeckBodyAnswersCareerPathsMax = 6;
+
+export const buildCrossoverDeckBodyAnswersIndustriesItemMax = 60;
+
+export const buildCrossoverDeckBodyAnswersIndustriesMin = 0;
+export const buildCrossoverDeckBodyAnswersIndustriesMax = 6;
+
+export const buildCrossoverDeckBodyAnswersHobbiesItemMax = 40;
+
+export const buildCrossoverDeckBodyAnswersHobbiesMax = 8;
+
+export const buildCrossoverDeckBodyAnswersFirstNameMax = 100;
+
+export const buildCrossoverDeckBodyAnswersSchoolMax = 150;
+
+export const buildCrossoverDeckBodyAnswersYearMax = 100;
+
+export const buildCrossoverDeckBodyAnswersAboutMax = 280;
+
 
 
 export const BuildCrossoverDeckBody = zod.object({
-  "input_text": zod.string().max(buildCrossoverDeckBodyInputTextMax)
-})
+  "input_text": zod.string().max(buildCrossoverDeckBodyInputTextMax).optional(),
+  "answers": zod.object({
+  "major": zod.string().min(1).max(buildCrossoverDeckBodyAnswersMajorMax),
+  "career_paths": zod.array(zod.enum(['consulting', 'business_analyst', 'product', 'data_analytics', 'cybersecurity', 'it_project_management', 'erp_crm', 'ux', 'sales_engineering', 'software', 'finance', 'marketing', 'healthcare', 'engineering', 'education', 'research', 'design', 'public_service', 'entrepreneurship', 'exploring'])).min(1).max(buildCrossoverDeckBodyAnswersCareerPathsMax),
+  "industries": zod.array(zod.string().max(buildCrossoverDeckBodyAnswersIndustriesItemMax)).min(buildCrossoverDeckBodyAnswersIndustriesMin).max(buildCrossoverDeckBodyAnswersIndustriesMax),
+  "hobbies": zod.array(zod.string().min(1).max(buildCrossoverDeckBodyAnswersHobbiesItemMax)).min(1).max(buildCrossoverDeckBodyAnswersHobbiesMax),
+  "first_name": zod.string().max(buildCrossoverDeckBodyAnswersFirstNameMax).nullish(),
+  "school": zod.string().max(buildCrossoverDeckBodyAnswersSchoolMax).nullish(),
+  "year": zod.string().max(buildCrossoverDeckBodyAnswersYearMax).nullish(),
+  "about": zod.string().max(buildCrossoverDeckBodyAnswersAboutMax).nullish()
+}).optional()
+}).describe('At least one of input_text or answers is required')
 
 export const buildCrossoverDeckResponseRemainingBuildsMin = 0;
 export const buildCrossoverDeckResponseRemainingBuildsMax = 5;
@@ -1029,6 +1218,27 @@ export const RewriteCrossoverIcebreakerResponse = zod.object({
 /**
  * @summary Resume this anonymous session without AI
  */
+export const getCrossoverStateResponseAnswersOneMajorMax = 150;
+
+export const getCrossoverStateResponseAnswersOneCareerPathsMax = 6;
+
+export const getCrossoverStateResponseAnswersOneIndustriesItemMax = 60;
+
+export const getCrossoverStateResponseAnswersOneIndustriesMin = 0;
+export const getCrossoverStateResponseAnswersOneIndustriesMax = 6;
+
+export const getCrossoverStateResponseAnswersOneHobbiesItemMax = 40;
+
+export const getCrossoverStateResponseAnswersOneHobbiesMax = 8;
+
+export const getCrossoverStateResponseAnswersOneFirstNameMax = 100;
+
+export const getCrossoverStateResponseAnswersOneSchoolMax = 150;
+
+export const getCrossoverStateResponseAnswersOneYearMax = 100;
+
+export const getCrossoverStateResponseAnswersOneAboutMax = 280;
+
 export const getCrossoverStateResponseRemainingBuildsMin = 0;
 export const getCrossoverStateResponseRemainingBuildsMax = 5;
 
@@ -1091,6 +1301,16 @@ export const getCrossoverStateResponseFilterOptionsItemRemainingMin = 0;
 
 export const GetCrossoverStateResponse = zod.object({
   "input_text": zod.string(),
+  "answers": zod.union([zod.object({
+  "major": zod.string().min(1).max(getCrossoverStateResponseAnswersOneMajorMax),
+  "career_paths": zod.array(zod.enum(['consulting', 'business_analyst', 'product', 'data_analytics', 'cybersecurity', 'it_project_management', 'erp_crm', 'ux', 'sales_engineering', 'software', 'finance', 'marketing', 'healthcare', 'engineering', 'education', 'research', 'design', 'public_service', 'entrepreneurship', 'exploring'])).min(1).max(getCrossoverStateResponseAnswersOneCareerPathsMax),
+  "industries": zod.array(zod.string().max(getCrossoverStateResponseAnswersOneIndustriesItemMax)).min(getCrossoverStateResponseAnswersOneIndustriesMin).max(getCrossoverStateResponseAnswersOneIndustriesMax),
+  "hobbies": zod.array(zod.string().min(1).max(getCrossoverStateResponseAnswersOneHobbiesItemMax)).min(1).max(getCrossoverStateResponseAnswersOneHobbiesMax),
+  "first_name": zod.string().max(getCrossoverStateResponseAnswersOneFirstNameMax).nullish(),
+  "school": zod.string().max(getCrossoverStateResponseAnswersOneSchoolMax).nullish(),
+  "year": zod.string().max(getCrossoverStateResponseAnswersOneYearMax).nullish(),
+  "about": zod.string().max(getCrossoverStateResponseAnswersOneAboutMax).nullish()
+}),zod.null()]).describe('Structured start-page answers saved to this session, or null'),
   "remaining_builds": zod.number().int().min(getCrossoverStateResponseRemainingBuildsMin).max(getCrossoverStateResponseRemainingBuildsMax),
   "deck_id": zod.string().nullable(),
   "deck": zod.union([zod.object({
@@ -1171,6 +1391,24 @@ export const GetCrossoverHistoryResponse = zod.object({
 
 
 /**
+ * @summary Choices for the start-page questions, without AI
+ */
+export const GetCrossoverOptionsResponse = zod.object({
+  "career_paths": zod.array(zod.object({
+  "id": zod.enum(['consulting', 'business_analyst', 'product', 'data_analytics', 'cybersecurity', 'it_project_management', 'erp_crm', 'ux', 'sales_engineering', 'software', 'finance', 'marketing', 'healthcare', 'engineering', 'education', 'research', 'design', 'public_service', 'entrepreneurship', 'exploring']),
+  "label": zod.string(),
+  "description": zod.string()
+})),
+  "industries": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string()
+})),
+  "hobbies": zod.array(zod.string()),
+  "majors": zod.array(zod.string()).describe('Distinct majors in the sample roster, sorted')
+})
+
+
+/**
  * @summary Fictional sample people
  */
 export const GetCrossoverProfilesResponseItem = zod.object({
@@ -1183,7 +1421,8 @@ export const GetCrossoverProfilesResponseItem = zod.object({
   "career_goals": zod.string(),
   "interests": zod.array(zod.string()),
   "ask_me_about": zod.string(),
-  "is_sample": zod.boolean()
+  "is_sample": zod.boolean(),
+  "career_path": zod.enum(['consulting', 'business_analyst', 'product', 'data_analytics', 'cybersecurity', 'it_project_management', 'erp_crm', 'ux', 'sales_engineering', 'software', 'finance', 'marketing', 'healthcare', 'engineering', 'education', 'research', 'design', 'public_service', 'entrepreneurship', 'exploring'])
 })
 export const GetCrossoverProfilesResponse = zod.array(GetCrossoverProfilesResponseItem)
 

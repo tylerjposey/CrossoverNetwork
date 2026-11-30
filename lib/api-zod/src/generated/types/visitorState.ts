@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { DeckAnswers } from './deckAnswers';
 import type { DeckFilter } from './deckFilter';
 import type { DeckFilterOption } from './deckFilterOption';
 import type { DeckSummary } from './deckSummary';
@@ -14,6 +15,8 @@ import type { VisitorProfile } from './visitorProfile';
 
 export interface VisitorState {
   input_text: string;
+  /** Structured start-page answers saved to this session, or null */
+  answers: DeckAnswers | null;
   /**
      * @minimum 0
      * @maximum 5

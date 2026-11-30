@@ -63,6 +63,32 @@ export interface SimulatedReply {
   created_at: string;
 }
 
+export type CareerPathId = typeof CareerPathId[keyof typeof CareerPathId];
+
+
+export const CareerPathId = {
+  consulting: 'consulting',
+  business_analyst: 'business_analyst',
+  product: 'product',
+  data_analytics: 'data_analytics',
+  cybersecurity: 'cybersecurity',
+  it_project_management: 'it_project_management',
+  erp_crm: 'erp_crm',
+  ux: 'ux',
+  sales_engineering: 'sales_engineering',
+  software: 'software',
+  finance: 'finance',
+  marketing: 'marketing',
+  healthcare: 'healthcare',
+  engineering: 'engineering',
+  education: 'education',
+  research: 'research',
+  design: 'design',
+  public_service: 'public_service',
+  entrepreneurship: 'entrepreneurship',
+  exploring: 'exploring',
+} as const;
+
 export interface SampleProfile {
   id: number;
   first_name: string;
@@ -74,6 +100,7 @@ export interface SampleProfile {
   interests: string[];
   ask_me_about: string;
   is_sample: boolean;
+  career_path: CareerPathId;
 }
 
 export interface VisitorProfile {
@@ -291,9 +318,78 @@ export interface MatchmakingResult {
   reason: string | null;
 }
 
+export interface DeckAnswers {
+  /**
+     * @minLength 1
+     * @maxLength 150
+     */
+  major: string;
+  /**
+     * @minItems 1
+     * @maxItems 6
+     */
+  career_paths: CareerPathId[];
+  /**
+     * @minItems 0
+     * @maxItems 6
+     * @items.maxLength 60
+     */
+  industries: string[];
+  /**
+     * @minItems 1
+     * @maxItems 8
+     * @items.minLength 1
+     * @items.maxLength 40
+     */
+  hobbies: string[];
+  /**
+     * @maxLength 100
+     * @nullable
+     */
+  first_name?: string | null;
+  /**
+     * @maxLength 150
+     * @nullable
+     */
+  school?: string | null;
+  /**
+     * @maxLength 100
+     * @nullable
+     */
+  year?: string | null;
+  /**
+     * @maxLength 280
+     * @nullable
+     */
+  about?: string | null;
+}
+
+/**
+ * At least one of input_text or answers is required
+ */
 export interface DeckInput {
   /** @maxLength 1000 */
-  input_text: string;
+  input_text?: string;
+  answers?: DeckAnswers;
+}
+
+export interface CareerPathOption {
+  id: CareerPathId;
+  label: string;
+  description: string;
+}
+
+export interface IndustryOption {
+  id: string;
+  label: string;
+}
+
+export interface CrossoverOptions {
+  career_paths: CareerPathOption[];
+  industries: IndustryOption[];
+  hobbies: string[];
+  /** Distinct majors in the sample roster, sorted */
+  majors: string[];
 }
 
 export interface DeckBuild {
@@ -332,6 +428,8 @@ export interface IcebreakerDraft {
 
 export interface VisitorState {
   input_text: string;
+  /** Structured start-page answers saved to this session, or null */
+  answers: DeckAnswers | null;
   /**
      * @minimum 0
      * @maximum 5

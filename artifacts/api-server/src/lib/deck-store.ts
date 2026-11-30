@@ -20,6 +20,7 @@ export function deckOrder(deck: MatchmakingResult): number[] {
 }
 
 type Queryable = Pick<Pool, "query">;
+const answersSchema = GetCrossoverStateResponse.shape.answers;
 function visitorOf(session: Record<string, unknown>, deck: MatchmakingResult | null): Visitor | null {
   const parsed = resultSchema.shape.visitor_profile.safeParse(
     session.edited_profile ?? session.visitor_profile ?? deck?.visitor_profile ?? null,
@@ -73,6 +74,7 @@ export class DeckStore extends MatchmakingStore {
     const top = [...shared.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label))[0];
     return GetCrossoverStateResponse.parse({
       input_text: typeof session.input_text === "string" ? session.input_text : "",
+      answers: answersSchema.safeParse(session.answers ?? null).data ?? null,
       remaining_builds: Math.max(0, VISITOR_HOURLY_AI_CAP - reservations[0].used),
       deck_id: deckId, deck, visitor_profile: profile,
       profile_confirmed: !!deckId && session.profile_confirmed_deck_id === deckId,

@@ -22,6 +22,7 @@ import type {
 import type {
   Connection,
   ConnectionList,
+  CrossoverOptions,
   DeckActionErrorResponse,
   DeckBuild,
   DeckFilterInput,
@@ -1083,6 +1084,83 @@ export function useGetCrossoverHistory<TData = Awaited<ReturnType<typeof getCros
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetCrossoverHistoryQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetCrossoverOptionsUrl = () => {
+
+
+
+
+  return `/api/crossover/options`
+}
+
+/**
+ * @summary Choices for the start-page questions, without AI
+ */
+export const getCrossoverOptions = async ( options?: Parameters<typeof customFetch>[1]): Promise<CrossoverOptions> => {
+
+  return customFetch<CrossoverOptions>(getGetCrossoverOptionsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCrossoverOptionsQueryKey = () => {
+    return [
+    `/api/crossover/options`
+    ] as const;
+    }
+
+
+export const getGetCrossoverOptionsQueryOptions = <TData = Awaited<ReturnType<typeof getCrossoverOptions>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCrossoverOptions>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCrossoverOptionsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCrossoverOptions>>> = ({ signal }) => getCrossoverOptions({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCrossoverOptions>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetCrossoverOptionsQueryResult = NonNullable<Awaited<ReturnType<typeof getCrossoverOptions>>>
+export type GetCrossoverOptionsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Choices for the start-page questions, without AI
+ */
+
+export function useGetCrossoverOptions<TData = Awaited<ReturnType<typeof getCrossoverOptions>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCrossoverOptions>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetCrossoverOptionsQueryOptions(options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

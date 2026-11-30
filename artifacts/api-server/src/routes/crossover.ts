@@ -1,6 +1,8 @@
 import { Router, type IRouter } from "express";
 import { db, profiles, usageLog, desc } from "@workspace/db";
-import { GetCrossoverHistoryResponse, GetCrossoverProfilesResponse } from "@workspace/api-zod";
+import { GetCrossoverHistoryResponse, GetCrossoverOptionsResponse, GetCrossoverProfilesResponse } from "@workspace/api-zod";
+import { buildOptions } from "../lib/options";
+import { withCareerPath } from "../lib/sample-profiles";
 import { anonymousSession, parseSessionCookie } from "../middlewares/anonymous-session";
 import { redactText, redactValue } from "../lib/redact";
 import crossoverAiRouter from "./crossover-ai";
@@ -11,7 +13,11 @@ router.use("/crossover", parseSessionCookie, anonymousSession);
 router.use(crossoverAiRouter);
 router.use(crossoverDeckRouter);
 router.get("/crossover/profiles", async (_req, res): Promise<void> => {
-  res.json(GetCrossoverProfilesResponse.parse(await db.select().from(profiles).orderBy(profiles.id)));
+  const people = await db.select().from(profiles).orderBy(profiles.id);
+  res.json(GetCrossoverProfilesResponse.parse(people.map(withCareerPath)));
+});
+router.get("/crossover/options", async (_req, res): Promise<void> => {
+  res.json(GetCrossoverOptionsResponse.parse(buildOptions(await db.select().from(profiles))));
 });
 router.get("/crossover/history", async (_req, res): Promise<void> => {
   const [logs, people] = await Promise.all([

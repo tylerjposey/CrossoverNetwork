@@ -128,15 +128,17 @@ export function SwipeDeck({
       {current ? (
         <>
           {wildcard && tip && (
-            <div className="rise mt-4 flex gap-2.5 rounded-2xl bg-[hsl(45_95%_60%/.1)] p-3 ring-1 ring-[hsl(45_95%_60%/.35)]" data-testid="text-career-tip">
+            <div className="rise mt-3 flex gap-2.5 rounded-2xl bg-[hsl(45_95%_60%/.1)] p-3 ring-1 ring-[hsl(45_95%_60%/.35)]" data-testid="text-career-tip">
               <Compass className="mt-0.5 h-4 w-4 shrink-0 text-[hsl(45_95%_70%)]" aria-hidden />
-              <p className="text-sm leading-snug"><span className="font-bold text-[hsl(45_95%_76%)]">Wildcard: {tip.field}.</span> <span className="text-muted-foreground">{tip.reason}</span></p>
+              <p className="line-clamp-2 text-sm leading-snug"><span className="font-bold text-[hsl(45_95%_76%)]">Wildcard: {tip.field}.</span> <span className="text-muted-foreground">{tip.reason}</span></p>
             </div>
           )}
           {showHint && (
             <p role="status" className="mt-4 text-center text-sm font-semibold text-muted-foreground" data-testid="text-swipe-hint">Swipe right to connect, left to pass</p>
           )}
-          <div className="relative mt-4 h-[480px]">
+          {/* The wildcard tip sits above the card, so that card is shorter to keep the
+              action buttons on a 375x812 screen; "Why connect" gives up whole lines to fit. */}
+          <div className={`relative mt-4 ${wildcard && tip ? 'h-[440px]' : 'h-[480px]'}`}>
             {nextP && (
               <div className="pointer-events-none absolute inset-0 origin-top scale-[.95] translate-y-3 opacity-50" aria-hidden>
                 <MatchCard profile={nextP} wildcard={false} shared={new Set()} path={undefined} />

@@ -19,6 +19,14 @@
 - Sample profiles contain no contact details (`/@|https?:|www\.|\d{3}[\s.-]?\d{4}/` must not match).
 - Mobile-first: no horizontal overflow at 375×812.
 - `localStorage` access always wrapped in try/catch; page works without it.
+- **Must run on Replit unchanged** (see `.replit`, `artifacts/*/.replit-artifact/artifact.toml`, `scripts/post-merge.sh`):
+  - No new npm dependencies. Replit's post-merge runs `pnpm install --frozen-lockfile`, so `pnpm-lock.yaml` must not change (or must be committed if it truly must).
+  - Commit the regenerated `lib/api-zod/src/generated` and `lib/api-client-react/src/generated`; Replit never runs codegen.
+  - No DB schema change: post-merge runs `pnpm --filter db push` and Publish manages production schema; new roster rows arrive through the existing startup top-up seeding.
+  - Don't change ports, artifact paths, `.replit`, the `/api/healthz` health check or the production run command (`node --enable-source-maps artifacts/api-server/dist/index.mjs`). New API routes live under `/api`.
+  - The API is an esbuild bundle: only static imports of workspace files, no runtime file reads, no `tsx` at runtime.
+  - Secrets stay as they are on Replit (`DATABASE_URL`, `SESSION_SECRET`, `ANTHROPIC_API_KEY`); nothing new is required.
+  - The local PostgreSQL used for testing in Task 0 is sandbox-only and never committed.
 - Exact copy: career option **"Not sure yet, exploring"** (id `exploring`); end-of-deck primary button **"Message your connections (N)"**; first-card hint **"Swipe right to connect, left to pass"**; how-it-works strip **"Answer a few questions → Swipe right on people → Message them"**.
 
 ## Review Focus
@@ -323,5 +331,11 @@ Form layout (order fixed by spec): how-it-works strip → 1. Major (input with `
 
 - [ ] **Step 1:** Run `pnpm run typecheck`, `pnpm run build`, phase2–7, `artifacts/crossover/tests/answers.ts`, `tests/dictation.ts`, the streak test. Expected: all PASS.
 - [ ] **Step 2:** Start API + frontend locally; with Playwright at 375×812 (deviceScaleFactor 1), check the start page: all five sections render, chips wrap, no horizontal overflow (`document.documentElement.scrollWidth <= 375`), Build disabled until major + 1 path + 1 hobby, no console errors. If `ANTHROPIC_API_KEY` is available, complete a build and confirm card path lines, the hint and the end-of-deck CTA; otherwise state clearly that the live AI flow must be checked on Replit after publishing.
-- [ ] **Step 3:** Write `docs/phase-7.md` and update `replit.md` with the actual results.
-- [ ] **Step 4:** Commit `docs: phase 7 notes` and push the branch.
+- [ ] **Step 3: Replit dry run.** Reproduce Replit's own commands, in order, from a clean checkout of the branch:
+  - `pnpm install --frozen-lockfile` → succeeds, `git status` shows no lockfile change.
+  - `pnpm --filter @workspace/db run push` → reports no schema changes.
+  - `pnpm --filter @workspace/api-server run build` and `pnpm --filter @workspace/crossover run build` → both succeed (`artifacts/crossover/dist/public` exists).
+  - `PORT=8080 NODE_ENV=production node --enable-source-maps artifacts/api-server/dist/index.mjs` against a database previously seeded with only the original 60 profiles → `/api/healthz` is 200, the log shows the roster top-up, `/api/crossover/options` and `/api/crossover/profiles` return 200 with `career_path` on every profile, and a restart adds nothing.
+  - `git status` → clean apart from intended files; the generated API folders are committed.
+- [ ] **Step 4:** Write `docs/phase-7.md` (including a short "After you publish on Replit" checklist: pull/merge the branch in Replit, Publish, open the live URL on a phone, build a deck as an undecided MIS student, build a second deck and confirm new people, finish a deck and tap "Message your connections") and update `replit.md` with the actual results.
+- [ ] **Step 5:** Commit `docs: phase 7 notes` and push the branch.

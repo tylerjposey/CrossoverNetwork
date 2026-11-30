@@ -71,17 +71,24 @@ try {
   assert.equal((await connections.list(id)).connections.length, 3);
   assert.equal((await decks.state(id)).deck_summary.connections_made, 0);
   let calls = 0;
+  let rewritePrompt = "";
   const service = new MatchmakingService(decks, async ({ user, maxTokens }) => {
     calls++;
-    assert(user.includes("Alex") && user.includes(manual));
+    rewritePrompt = user;
     assert.equal(maxTokens, 500);
     return { text: JSON.stringify({ icebreaker: "Hi, could we swap ideas on accessible healthcare software?" }), stopReason: "end_turn" };
   });
   const rewritten = await service.rewrite(id, { profile_id: first.profile.id, connection_id: first.id }, people);
   assert.equal(rewritten.connection_id, first.id);
   assert.equal(rewritten.remaining_builds, 4);
+  const rewriteContext = JSON.parse(rewritePrompt.match(/<rewrite_context>\n(.*)\n<\/rewrite_context>/s)![1]!);
+  assert.equal(rewriteContext.visitor_profile.first_name, null, "rewrite context must not include visitor name");
+  assert.equal(rewriteContext.visitor_profile.year, null, "rewrite context must not include visitor year");
+  assert.equal(rewriteContext.previous_icebreaker, manual, "rewrite context should retain the saved icebreaker");
   assert.equal((await connections.get(id, first.id)).icebreaker, rewritten.icebreaker);
-  assert.deepEqual((await decks.state(id)).deck, newDeck);
+  assert.deepEqual((await decks.state(id)).deck, {
+    ...newDeck, visitor_profile: { ...newDeck.visitor_profile, first_name: null, year: null },
+  });
   await assert.rejects(() => service.rewrite(other, { profile_id: first.profile.id, connection_id: first.id }, people),
     (e: unknown) => e instanceof AiActionError && e.code === "invalid_profile");
   assert.equal(calls, 1);

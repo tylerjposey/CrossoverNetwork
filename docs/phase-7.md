@@ -18,7 +18,7 @@ This phase fixes all four for a Demo Day audience of mostly undecided MIS studen
   2. Where are you headed? (career path chips, with **"Not sure yet, exploring"** shown first as a large card)
   3. Problems or industries (optional chips)
   4. Outside of class (hobby chips plus an "Other" entry)
-  5. A little more (optional): first name, school, year and one line about you, with dictation
+  5. A little more (optional): school and one line about you, with dictation. Name and study year are not collected (privacy audit); the server also drops them if an older client sends them.
 
   Above the form, a strip reads **"Answer a few questions → Swipe right on people → Message them"**. **Build** stays disabled until a major, at least one path and at least one hobby are chosen. Answers are saved in the session, so a failed build or a refresh never loses them. The quota chip and the public-history disclosure are unchanged.
 - **Build API.** `POST /api/crossover/deck` accepts a structured `answers` object. The server composes a readable `input_text` from it for history, grounding and the insufficient-input path. Text-only requests still work. `GET /api/crossover/options` serves the start-page choices. Every profile now includes `career_path`. The OpenAPI spec and the generated clients/Zod are regenerated and committed.

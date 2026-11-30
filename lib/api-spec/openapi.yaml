@@ -11,6 +11,13 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /crossover/data:
+    delete:
+      operationId: deleteCrossoverData
+      summary: Permanently delete this anonymous visitor's Crossover data
+      responses:
+        "204":
+          description: Visitor data deleted and anonymous session cookie cleared
   /crossover/connections:
     get:
       operationId: getCrossoverConnections

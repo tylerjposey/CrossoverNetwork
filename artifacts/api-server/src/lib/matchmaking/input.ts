@@ -15,3 +15,11 @@ export function hasUsefulInput(text: string): boolean {
 export function taggedData(tag: string, value: unknown): string {
   return `<${tag}>\n${JSON.stringify(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}\n</${tag}>`;
 }
+
+type VisitorIdentity = { first_name: string | null; year: string | null };
+
+// Names and study year aren't needed to rank career matches. Keep the existing
+// API shape for old sessions, but stop retaining these values in new results.
+export function minimizeVisitorProfile<T extends VisitorIdentity>(profile: T): T {
+  return { ...profile, first_name: null, year: null };
+}

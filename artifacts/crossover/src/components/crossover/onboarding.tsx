@@ -46,7 +46,7 @@ export function Onboarding({
   const dictation = useDictation(about, (v) => update({ about: v.slice(0, ABOUT_MAX) }), ABOUT_MAX);
   const [other, setOther] = useState('');
   const addHobby = () => {
-    const next = addOther(latest.current.hobbies, other, HOBBY_MAX);
+    const next = addOther(latest.current.hobbies, other, HOBBY_MAX, options?.hobbies);
     if (next !== latest.current.hobbies) update({ hobbies: next });
     setOther('');
   };
@@ -82,11 +82,18 @@ export function Onboarding({
       <form
         className="mt-4 space-y-7 rounded-[24px] border border-card-border bg-card p-4"
         onSubmit={(e) => { e.preventDefault(); if (!disabled) onBuild(); }}
+        // Enter in a text field never submits: each build spends one of the hourly
+        // AI builds, so only the Build button builds. "Done" just closes the keyboard.
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter' || e.nativeEvent.isComposing || !(e.target instanceof HTMLInputElement)) return;
+          e.preventDefault();
+          if (e.target.id !== 'hobby-other') e.target.blur();
+        }}
       >
         <div>
           <label htmlFor="major" className={label}>1. What's your major?</label>
           <input
-            id="major" data-testid="input-major" value={answers.major} maxLength={150} list="major-options" autoComplete="off"
+            id="major" data-testid="input-major" value={answers.major} maxLength={150} list="major-options" autoComplete="off" enterKeyHint="done"
             onChange={(e) => update({ major: e.target.value })} placeholder="e.g. Management Information Systems" className={input}
           />
           <datalist id="major-options">{options?.majors.map((m) => <option key={m} value={m} />)}</datalist>
@@ -122,7 +129,7 @@ export function Onboarding({
               <div className="mt-1 flex gap-2">
                 <input
                   id="hobby-other" data-testid="input-hobby-other" value={other} maxLength={HOBBY_CHARS * 2}
-                  disabled={answers.hobbies.length >= HOBBY_MAX} placeholder="Add your own"
+                  disabled={answers.hobbies.length >= HOBBY_MAX} placeholder="Add your own" enterKeyHint="enter"
                   onChange={(e) => setOther(e.target.value)}
                   onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addHobby(); } }}
                   className={`${input} mt-0 min-w-0 flex-1 disabled:opacity-50`}
@@ -143,17 +150,17 @@ export function Onboarding({
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
               <label htmlFor="first-name" className="block text-xs font-semibold text-muted-foreground">First name</label>
-              <input id="first-name" data-testid="input-first-name" value={answers.first_name ?? ''} maxLength={100} autoComplete="given-name"
+              <input id="first-name" data-testid="input-first-name" value={answers.first_name ?? ''} maxLength={100} autoComplete="given-name" enterKeyHint="done"
                 onChange={(e) => update({ first_name: e.target.value })} className={input} />
             </div>
             <div>
               <label htmlFor="school" className="block text-xs font-semibold text-muted-foreground">School</label>
-              <input id="school" data-testid="input-school" value={answers.school ?? ''} maxLength={150}
+              <input id="school" data-testid="input-school" value={answers.school ?? ''} maxLength={150} enterKeyHint="done"
                 onChange={(e) => update({ school: e.target.value })} className={input} />
             </div>
             <div>
               <label htmlFor="year" className="block text-xs font-semibold text-muted-foreground">Year</label>
-              <input id="year" data-testid="input-year" value={answers.year ?? ''} maxLength={100} placeholder="e.g. Junior"
+              <input id="year" data-testid="input-year" value={answers.year ?? ''} maxLength={100} placeholder="e.g. Junior" enterKeyHint="done"
                 onChange={(e) => update({ year: e.target.value })} className={input} />
             </div>
           </div>
@@ -165,7 +172,7 @@ export function Onboarding({
               </span>
             </div>
             <input
-              id="about" data-testid="input-about" value={about} maxLength={ABOUT_MAX} readOnly={dictation.active}
+              id="about" data-testid="input-about" value={about} maxLength={ABOUT_MAX} readOnly={dictation.active} enterKeyHint="done"
               onChange={(e) => update({ about: e.target.value.slice(0, ABOUT_MAX) })}
               placeholder="e.g. I like fixing messy spreadsheets and want to learn how companies use data."
               aria-describedby="about-count about-disclosure about-dictation-status" className={input}

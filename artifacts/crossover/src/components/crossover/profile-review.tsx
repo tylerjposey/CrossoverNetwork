@@ -108,7 +108,7 @@ export function ProfileReview({
               {confirming ? 'Dealing your deck...' : <>Looks right, show my deck <ArrowRight className="h-4 w-4" aria-hidden /></>}
             </button>
           )}
-          <button type="button" onClick={onEditInput} data-testid="button-edit-input" className="w-full rounded-full py-2.5 text-sm font-semibold text-muted-foreground hover:text-foreground">Edit what I wrote</button>
+          <button type="button" onClick={onEditInput} data-testid="button-edit-input" className="w-full rounded-full py-2.5 text-sm font-semibold text-muted-foreground hover:text-foreground">Edit my answers</button>
         </div>
       )}
     </section>

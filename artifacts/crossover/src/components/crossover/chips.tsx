@@ -43,7 +43,7 @@ export function Chips<T extends string>({
       {lead && <div className="mt-3">{chip(lead, true)}</div>}
       <div className="mt-3 flex flex-wrap gap-2">{rest.map((o) => chip(o))}</div>
       {children}
-      {full && <p className="mt-2 text-xs text-muted-foreground" aria-live="polite">You picked the max of {max}. Tap one to swap it out.</p>}
+      <p className={`text-xs text-muted-foreground ${full ? 'mt-2' : ''}`} aria-live="polite">{full ? `You picked the max of ${max}. Unselect one to pick another.` : ''}</p>
     </fieldset>
   );
 }

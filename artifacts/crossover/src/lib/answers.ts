@@ -26,13 +26,16 @@ export function toggle<T>(list: T[], value: T, max: number): T[] {
   return list.length >= max ? list : [...list, value];
 }
 
-/** Adds a typed-in entry: trimmed, single-spaced, capped at 40 chars, case-insensitively unique. */
-export function addOther(list: string[], raw: string, max = HOBBY_MAX): string[] {
-  const value = raw.trim().replace(/\s+/g, ' ').slice(0, HOBBY_CHARS).trim();
-  if (!value || list.length >= max) return list;
-  const lower = value.toLowerCase();
+/**
+ * Adds a typed-in entry: trimmed, single-spaced, capped at 40 chars, case-insensitively unique.
+ * An entry matching one of `presets` (case-insensitively) adds that preset, in its casing.
+ */
+export function addOther(list: string[], raw: string, max = HOBBY_MAX, presets: readonly string[] = []): string[] {
+  const typed = raw.trim().replace(/\s+/g, ' ').slice(0, HOBBY_CHARS).trim();
+  if (!typed || list.length >= max) return list;
+  const lower = typed.toLowerCase();
   if (list.some((v) => v.toLowerCase() === lower)) return list;
-  return [...list, value];
+  return [...list, presets.find((p) => p.toLowerCase() === lower) ?? typed];
 }
 
 const optional = (v: string | null | undefined) => (v ?? '').trim() || null;

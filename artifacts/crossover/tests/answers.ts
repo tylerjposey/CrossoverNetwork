@@ -16,6 +16,9 @@ assert.equal(long.length, 1);
 assert.equal(long[0].length, 40, 'capped at 40 chars');
 const eight = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
 assert.deepEqual(addOther(eight, 'ninth'), eight, 'a 9th item is ignored');
+assert.deepEqual(addOther([], '  board   GAMES ', 8, ['Gym', 'Board games']), ['Board games'], 'typed preset selects the preset');
+assert.deepEqual(addOther(['Board games'], 'board games', 8, ['Board games']), ['Board games'], 'typed preset already selected');
+assert.deepEqual(addOther(['Gym'], 'Sailing', 8, ['Gym', 'Board games']), ['Gym', 'Sailing'], 'non-preset kept as typed');
 
 const once = toggle<string>([], 'consulting', 6);
 assert.deepEqual(once, ['consulting'], 'toggle adds');

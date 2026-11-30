@@ -64,10 +64,10 @@ Crossover is a mobile-first career networking website with fictional sample peop
   - 25 for a picked career path;
   - 5 per matching industry, up to 2.
 
-  Only the top 30 are sent to the AI, plus 4 unrelated-major wildcard candidates. Undecided ("exploring") visitors get at most 4 per career path. The AI picks the 10 and the wildcard and writes the text. Major/school diversity quotas are gone.
+  Only a 30-person shortlist is sent to the AI: the top 26 by score plus 4 unrelated-major wildcard candidates. Typed MIS variants ("Information Systems", "CIS", "M.I.S." …) count as MIS for matching only. Undecided ("exploring") visitors get at most 4 per career path. The AI picks the 10 and the wildcard and writes the text. Major/school diversity quotas are gone.
 - Fresh decks:
   - a new build excludes everyone this session swiped on in any deck;
-  - passed people return only when fewer than 30 remain;
+  - passed people return only when fewer than 30 remain, and then only to fill the slots unseen people leave;
   - connected people never return;
   - with fewer than 10 left, the build stops before any quota or AI call.
 - Career paths live in code (a roster lookup), not a DB column, so the roster grew without a schema change or edits to existing rows.

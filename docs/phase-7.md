@@ -37,20 +37,20 @@ This phase fixes all four for a Demo Day audience of mostly undecided MIS studen
 
 | Signal | Points |
 | --- | --- |
-| Same major (normalized, so "Management Information Systems" = "MIS") | 40 |
+| Same major (normalized, so "Management Information Systems" = "MIS"; for matching only, `canonicalMajor` in `vocab.ts` also folds "Information Systems", "Info Systems", "Computer/Business Information Systems", "CIS" and "M.I.S." into MIS) | 40 |
 | Related major (shares a group in `MAJOR_GROUPS`, `vocab.ts`) | 20 |
 | Each shared hobby (counted up to 3) | 10 each, max 30 |
 | Profile's career path is one the visitor picked ("exploring" never scores) | 25 |
 | Each picked industry whose keywords appear in the profile's goals/headline/ask-me-about (whole words, up to 2) | 5 each, max 10 |
 
-- **Shortlist size: 30.** It is ranked by score, with ties broken by ID.
-- **Wildcard slots.** The 4 unrelated-major profiles with the most shared hobbies are added at the end of the shortlist, so the AI always has a real wildcard to choose from.
+- **Shortlist size: 30 in total** = the top 26 by score (ties broken by ID) + 4 wildcard slots.
+- **Wildcard slots.** The 4 unrelated-major profiles with the most shared hobbies fill the last 4 places, so the AI always has a real wildcard to choose from.
 - **"Not sure yet, exploring" visitors.** The main picks are capped at 4 per career path, so the shortlist spans at least 5 paths when the roster allows. If the cap leaves the list short, it is topped up from the skipped profiles in ranked order. The prompt asks for at least 4 different paths in the deck, and for each `why_connect` to say what that path involves.
 
 ## Freshness rules (`artifacts/api-server/src/lib/matchmaking/service.ts`)
 
 1. Candidates are everyone **minus every profile this session has swiped on in any deck**, whether passed or connected.
-2. If fewer than 30 candidates remain, **passed** (left-swiped) people come back. **Connected** people (right swipe or Super) never return.
+2. If fewer than 30 candidates remain, **passed** (left-swiped) people come back, but only to fill the slots the unseen people leave: every unseen person is shortlisted first, then passed people fill the rest (and any wildcard slots unseen people could not fill). **Connected** people (right swipe or Super) never return.
 3. If fewer than 10 candidates remain even then, the build stops with a friendly 422 ("You've met everyone in the sample roster for now…"). This happens **before** any quota reservation or AI call, and the answers are kept.
 
 ## Roster counts (`artifacts/api-server/src/lib/sample-profiles.ts`)
@@ -108,7 +108,7 @@ This phase fixes all four for a Demo Day audience of mostly undecided MIS studen
   - `test:phase4` 5
   - `test:phase5` 4
   - `test:phase6` 12
-  - `test:phase7` 26
+  - `test:phase7` 27
 - `artifacts/crossover/tests/answers.ts` and `tests/dictation.ts` (run with `tsx` from `artifacts/api-server`), and `TZ=America/Los_Angeles node artifacts/crossover/tests/streak.ts`: all pass.
 
 ### Browser check (Playwright Chromium, 375×812, deviceScaleFactor 1, production build served with `/api` routed to the API)
@@ -119,16 +119,16 @@ This phase fixes all four for a Demo Day audience of mostly undecided MIS studen
   - `scrollWidth` stays 375 before and after making choices.
   - **Build** is disabled when the form is empty, with only a major, and with a major and a path. It is enabled once a hobby is added.
 - **Deck:** there is no `ANTHROPIC_API_KEY` in this environment, so a valid fixture deck was written straight into the browser's session row in the **local** database only. The deck used 10 roster profiles: an undecided MIS visitor, the wildcard sixth and two 35-word `why_connect` sentences. Nothing from that fixture is committed.
-  - Every card shows its career path line, and the interests row always stays inside the 480 px card.
+  - Every card shows its career path line, and the interests row always stays inside the card (480 px; 440 px when the wildcard tip sits above it).
   - The first-card hint shows above card 1 and is gone after one real drag swipe. Its `localStorage` key is set.
   - The celebration dialog shows for right swipes scoring 75 or more.
   - Deck complete with 3 connections: **"Message your connections (3)"** is the full-width primary button. "New deck (5 of 5 left)" and Undo sit on one row with no clipped text. `scrollWidth` is 375. The primary button opens `/connections` with 3 cards.
   - There were no console errors or page errors.
-- **Finding (not fixed in this phase):** on dense cards, the fixed-height card squeezes the career-path line and "Heading toward" text. They are cut off partway through a line instead of ending cleanly at their line limit. The interests row is not pushed out.
-  - The wildcard card (Kai, Psychology, 35-word `why_connect`) showed about 0.8 of 3 path lines and 0.6 of 2 goal lines.
-  - Maya (MIS, two-line headline, 35-word `why_connect`) showed 0.7 path lines and 0.5 goal lines.
-  - Kayla ("Management Information Systems", where school/major/year wrap to three rows) was cut with only a 17-word `why_connect`: 1.7 path lines and 1.1 goal lines.
-  - Cause: line-clamped paragraphs are allowed to shrink in the flex column.
+- **Card clipping (found, then fixed):** the first check found that on dense cards the fixed-height card squeezed the career-path line and "Heading toward" text, cutting them partway through a line (Kai, the wildcard: 0.8 of 3 path lines, 0.6 of 2 goal lines; Maya: 0.7 and 0.5; Kayla, whose school/major/year chips wrap to three rows: 1.7 and 1.1). Cause: line-clamped paragraphs were allowed to shrink in the flex column.
+  - Fix: every block keeps its size (`shrink-0`); the headline and career-path description are clamped to 2 lines and "Heading toward" to 2. "Why connect" is the only block that gives up space: it shows up to 4 whole lines, dropping whole lines (never part of one) when the card is full, and ends in an ellipsis. The full text stays in the DOM for screen readers.
+  - The wildcard tip is clamped to 2 lines and the wildcard's card is 440 px, so the action buttons stay on a 375×812 screen for the wildcard too (before, they sat at 874 px, below the fold).
+  - Re-shot all 10 fixture cards: every text block shows exactly its whole-line count (for example Maya: path 2/2, why 3 of 4, goals 2/2; Kai: path 2/2, why 2, goals 2/2; Kayla: path 2/2, why 2/2, goals 2/2), the card never overflows, the pass/connect buttons end at or above 812 px, and `scrollWidth` is 375.
+  - Known edge: if the AI puts the wildcard first, the first-card hint and the tip both show, and the buttons sit about 35 px below the fold until the first swipe.
 
 ### Replit dry run
 
@@ -171,7 +171,8 @@ Do these with the checklist below.
    - several cards share MIS or a related major and your hobbies;
    - the cards span several career paths, each with its path line;
    - the hint shows on the first card and goes away after one swipe;
-   - text is not cut off partway through a line on dense cards (see the finding above).
+   - text is not cut off partway through a line on dense cards, and the pass/connect buttons are visible without scrolling, including on the wildcard card (see the clipping notes above);
+   - pressing Enter in the major or any text field does not build a deck (only the Build button does).
 5. Finish that deck, then tap **Build a new deck** and build a second one. Confirm that nobody from the first deck appears again.
 6. Finish a deck with at least one right swipe and tap **"Message your connections (N)"**. You should land on Connections with your drafts.
 

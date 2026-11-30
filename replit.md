@@ -18,6 +18,8 @@ Crossover is a mobile-first career networking website with fictional sample peop
 - `pnpm --filter @workspace/api-server run test:phase4` — isolated connection/draft/undo/rewrite checks; no paid AI calls
 - `pnpm --filter @workspace/api-server run test:phase5` — actual empty-table seeding, simulated SDK 401, multi-process quotas and redaction; no paid AI calls
 - `pnpm --filter @workspace/api-server run test:phase6` — roster top-up on an already-seeded DB, deck filters, next steps and simulated replies; fixture providers only
+- `pnpm --filter @workspace/api-server run test:phase7` — vocabulary, roster shape, shortlist scoring, structured answers, fresh decks across builds and the options endpoint; no AI
+- `pnpm --filter @workspace/api-server exec tsx ../crossover/tests/answers.ts` — start-page answer rules and the first-swipe hint. `tsx` lives in `artifacts/api-server`, so `node --import tsx artifacts/crossover/tests/answers.ts` only works where `tsx` resolves from the repo root (it does not in this workspace)
 - `TZ=America/Los_Angeles node artifacts/crossover/tests/streak.ts` — defensive local streak and daylight-saving checks
 
 ## Stack
@@ -35,6 +37,9 @@ Crossover is a mobile-first career networking website with fictional sample peop
 - `artifacts/api-server/src/routes/crossover.ts` — sample profiles and public history API
 - `artifacts/api-server/src/lib/seed.ts` — transactional startup seeding: idempotent profile top-up every start, sample usage records only on an empty table
 - `artifacts/api-server/src/lib/deck-filter.ts` — AI-free deck filters; `next-step.ts` — deterministic connection next steps
+- `artifacts/api-server/src/lib/vocab.ts` — shared vocabulary: career paths (with one-line descriptions), industries, hobbies and related-major groups, used by the start page, the roster and matching
+- `artifacts/api-server/src/lib/sample-profiles.ts` — the 150-person fictional roster and each person's career path (keyed by first name + school + major)
+- `artifacts/api-server/src/lib/matchmaking/shortlist.ts` — deterministic scoring and the 30-person shortlist sent to the AI
 - `lib/db/src/schema` — profiles, usage log, swipes and persistent anonymous sessions
 - `lib/api-spec/openapi.yaml` — source of truth for API types
 - `artifacts/api-server/src/lib/matchmaking/config.ts` — single global daily cap constant (200), model and time/token budgets
@@ -53,10 +58,32 @@ Crossover is a mobile-first career networking website with fictional sample peop
 - Deck filters are stored per deck in session JSON and enforced by swipe validation. Undo resets the filter to All when the restored card would be hidden.
 - Simulated replies share the 5/hour visitor and 200/day global quotas (`ai_requests.kind = 'reply'`). They are stored on the connection's swipe snapshot. Asking again returns the saved reply free; only Regenerate spends a call. Replies that contain contact details are rejected and retried once within the same reservation.
 - Swipes are scoped to deck and anonymous session; session-row locking and a uniqueness constraint prevent duplicate actions. Undo checks the expected latest swipe.
+- Matching is shortlist + AI. The app scores every candidate deterministically:
+  - same major 40, related major 20;
+  - 10 per shared hobby, up to 3;
+  - 25 for a picked career path;
+  - 5 per matching industry, up to 2.
+
+  Only the top 30 are sent to the AI, plus 4 unrelated-major wildcard candidates. Undecided ("exploring") visitors get at most 4 per career path. The AI picks the 10 and the wildcard and writes the text. Major/school diversity quotas are gone.
+- Fresh decks:
+  - a new build excludes everyone this session swiped on in any deck;
+  - passed people return only when fewer than 30 remain;
+  - connected people never return;
+  - with fewer than 10 left, the build stops before any quota or AI call.
+- Career paths live in code (a roster lookup), not a DB column, so the roster grew without a schema change or edits to existing rows.
 
 ## Product
 
-Phases 1–4 provide fictional profiles, public redacted history, AI endpoints, onboarding, editable parsed cards, persistent swipes and undo, connection celebrations, session-wide Connections, saved/copyable/rewritable drafts, a real deck summary and a defensive local opening streak. Phase 6 adds a 60-person roster, AI-free deck filters and next-step suggestions, and labeled simulated replies from sample people (see `docs/phase-6.md`). The main routes are `/`, `/connections` and `/history`. Phase 5 pre-publication checks and the five-step post-publication checklist are in `docs/phase-5.md`; live-deployment verification requires the user to publish first.
+Phases 1–4 provide fictional profiles, public redacted history, AI endpoints, onboarding, editable parsed cards, persistent swipes and undo, connection celebrations, session-wide Connections, saved/copyable/rewritable drafts, a real deck summary and a defensive local opening streak. Phase 6 adds AI-free deck filters, next-step suggestions, and labeled simulated replies from sample people (see `docs/phase-6.md`). Phase 7 (Demo Day, see `docs/phase-7.md`) brings:
+
+- a structured start page (major, career path chips including "Not sure yet, exploring", industries, hobbies);
+- a 150-person roster with a 17-person MIS cluster and a career path on every card;
+- shortlist-based matching that ranks shared major and hobbies first;
+- fresh people on every new deck;
+- a first-swipe hint;
+- a "Message your connections (N)" button when a deck ends.
+
+Its pre-publication results (including a Replit dry run against a database holding the original 60 profiles) and the after-publish checklist are in `docs/phase-7.md`. The main routes are `/`, `/connections` and `/history`. Phase 5 pre-publication checks and the five-step post-publication checklist are in `docs/phase-5.md`; live-deployment verification requires the user to publish first.
 
 ## User preferences
 

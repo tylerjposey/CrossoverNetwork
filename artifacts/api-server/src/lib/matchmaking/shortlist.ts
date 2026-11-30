@@ -58,7 +58,8 @@ export function scoreProfile(answers: DeckAnswers, p: Profile): number {
 /**
  * Top candidates by score (ties by id), plus WILDCARD_SLOTS profiles from
  * unrelated majors at the end. Exploring visitors get at most
- * EXPLORING_PATH_CAP main picks per career path, so the list spans paths.
+ * EXPLORING_PATH_CAP main picks per career path, so the list spans paths;
+ * if that leaves the list short, it is topped up from the skipped profiles.
  */
 export function shortlist(answers: DeckAnswers, candidates: Profile[], size = 30): Profile[] {
   const related = relatedMajors(answers.major);
@@ -84,6 +85,13 @@ export function shortlist(answers: DeckAnswers, candidates: Profile[], size = 30
       perPath.set(path, n + 1);
     }
     main.push(p);
+  }
+  // Few career paths left (e.g. after freshness filtering): top up from the
+  // profiles the cap skipped, in ranked order, rather than send a short list.
+  if (main.length < size - wild.length) {
+    const picked = new Set(main.map((p) => p.id));
+    const skipped = ranked.filter((s) => !picked.has(s.p.id)).map((s) => s.p);
+    main.push(...skipped.slice(0, size - wild.length - main.length));
   }
   return [...main, ...wild.map((s) => s.p)];
 }

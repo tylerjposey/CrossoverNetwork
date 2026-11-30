@@ -16,6 +16,14 @@ import { DeckStore } from "../src/lib/deck-store";
 import { ConnectionStore } from "../src/lib/connection-store";
 import { AiActionError, MatchmakingService } from "../src/lib/matchmaking/service";
 import { INPUT_MESSAGE } from "../src/lib/matchmaking/config";
+import type { Profile } from "@workspace/db";
+import type { DeckAnswers } from "@workspace/api-zod";
+import {
+  CAREER_MATCH, EXPLORING_MIN_PATHS, EXPLORING_PATH_CAP, PER_HOBBY, PER_INDUSTRY, RELATED_MAJOR, SAME_MAJOR, WILDCARD_SLOTS,
+  scoreProfile, shortlist,
+} from "../src/lib/matchmaking/shortlist";
+import { answersFromText, composeInputText } from "../src/lib/matchmaking/answers";
+import { hasUsefulInput } from "../src/lib/matchmaking/input";
 
 // ---- Pure section: no database needed ----
 assert.equal(CAREER_PATHS.find((p) => p.id === "exploring")!.label, "Not sure yet, exploring");
@@ -78,6 +86,104 @@ assert(BuildCrossoverDeckBody.strict().safeParse({ answers: goodAnswers }).succe
 assert.equal(withCareerPath({ first_name: "Nobody", school: "Nowhere", major: "MIS" }).career_path, "exploring");
 assert.equal(withCareerPath(sampleProfiles[0]).career_path, careerPathOf(sampleProfiles[0]));
 console.log("PASS contract: CareerPathId enum, DeckAnswers bounds, optional DeckInput fields, career_path fallback");
+
+// ---- Shortlist scoring ----
+const roster: Profile[] = sampleProfiles.map((p, i) => ({ ...p, id: i + 1, is_sample: true }));
+const blank = (id: number, major: string, interests: string[] = [], text = ""): Profile => ({
+  id, first_name: `Test${id}`, school: "Nowhere", major, year: "Senior", headline: text, career_goals: "",
+  interests, ask_me_about: "", is_sample: true,
+});
+const answers = (a: Partial<DeckAnswers>): DeckAnswers => ({ major: "MIS", career_paths: ["exploring"], industries: [], hobbies: ["Chess"], ...a });
+{
+  const typed = answers({ major: "Management Information Systems" });
+  const misScore = scoreProfile(typed, blank(1, "MIS"));
+  const csScore = scoreProfile(typed, blank(2, "computer science"));
+  assert(misScore >= SAME_MAJOR);
+  assert(csScore >= RELATED_MAJOR && csScore < misScore);
+  assert.equal(scoreProfile(typed, blank(3, "Marine Biology")), 0);
+  console.log("PASS normalizes typed majors");
+
+  const hob = answers({ hobbies: ["Cooking", "Chess", "Gaming", "Yoga", "Hiking"] });
+  const two = blank(10, "MIS", ["Cooking", "chess"]), none = blank(11, "MIS", ["Surfing"]);
+  assert(scoreProfile(hob, two) > scoreProfile(hob, none));
+  assert.deepEqual(shortlist(hob, [none, two]).map((p) => p.id), [10, 11]);
+  assert.equal(scoreProfile(hob, blank(12, "MIS", ["Cooking", "Chess", "Gaming", "Yoga", "Hiking"])), SAME_MAJOR + 3 * PER_HOBBY);
+  const pathed = roster.find((p) => normalize(p.major) === "mis")!;
+  const path = careerPathOf(pathed);
+  assert.equal(scoreProfile(answers({ career_paths: [path] }), pathed) - scoreProfile(answers({}), pathed), CAREER_MATCH);
+  assert.equal(scoreProfile(answers({ career_paths: [path, "exploring"] }), pathed) - scoreProfile(answers({}), pathed), CAREER_MATCH);
+  // An unknown (drifted) row never throws and never earns a career match.
+  assert.equal(scoreProfile(answers({ career_paths: ["exploring"] }), blank(13, "MIS")), SAME_MAJOR);
+  console.log("PASS hobbies and career count");
+
+  // Industry keywords match whole words only: "said"/"happy" do not hit "ai"/"app".
+  const tech = answers({ industries: ["tech"] });
+  assert(INDUSTRIES.find((i) => i.id === "tech")!.keywords.includes("ai"));
+  assert(INDUSTRIES.find((i) => i.id === "tech")!.keywords.includes("app"));
+  assert(INDUSTRIES.find((i) => i.id === "government")!.keywords.includes("state"));
+  assert.equal(scoreProfile(tech, blank(20, "Marine Biology", [], "She said she was happy")), 0);
+  assert.equal(scoreProfile(answers({ industries: ["government"] }), blank(21, "Marine Biology", [], "Studying at San Jose Statewide")), 0);
+  assert.equal(scoreProfile(tech, blank(22, "Marine Biology", [], "Building an AI app")), PER_INDUSTRY);
+  assert.equal(scoreProfile(answers({ industries: ["tech", "healthcare", "finance"] }),
+    blank(23, "Marine Biology", [], "AI for hospital banking")), 2 * PER_INDUSTRY);
+  console.log("PASS industry keywords use word boundaries, max 2 counted");
+
+  const explore = answers({ major: "MIS", career_paths: ["exploring"], hobbies: ["Gaming", "Cooking"], industries: [] });
+  const list = shortlist(explore, roster);
+  assert.equal(list.length, 30);
+  assert.equal(new Set(list.map((p) => p.id)).size, 30);
+  const main = list.slice(0, 30 - WILDCARD_SLOTS);
+  const counts = new Map<string, number>();
+  main.forEach((p) => counts.set(careerPathOf(p), (counts.get(careerPathOf(p)) ?? 0) + 1));
+  assert(counts.size >= EXPLORING_MIN_PATHS, `only ${counts.size} paths`);
+  assert(Math.max(...counts.values()) <= EXPLORING_PATH_CAP);
+  const misRelated = relatedMajors("MIS");
+  const near = (p: Profile) => normalize(p.major) === "mis" || misRelated.has(normalize(p.major));
+  assert(list.filter(near).length >= 10);
+  console.log("PASS exploring spans paths");
+
+  for (const p of list.slice(-WILDCARD_SLOTS)) assert(!near(p), `wildcard ${p.major}`);
+  const focused = shortlist(answers({ career_paths: ["business_analyst"], hobbies: ["Cooking"] }), roster);
+  assert.equal(focused.length, 30);
+  for (const p of focused.slice(-WILDCARD_SLOTS)) assert(!near(p), `wildcard ${p.major}`);
+  assert(focused.slice(0, 5).every((p) => normalize(p.major) === "mis"));
+  console.log("PASS wildcards included");
+
+  // Deterministic: same inputs (in any order) give the same shortlist; few candidates give a shorter list.
+  assert.deepEqual(shortlist(explore, [...roster].reverse()).map((p) => p.id), list.map((p) => p.id));
+  assert.deepEqual(shortlist(explore, roster).map((p) => p.id), list.map((p) => p.id));
+  assert.equal(shortlist(explore, roster.slice(0, 7)).length, 7);
+  assert.equal(shortlist(explore, []).length, 0);
+  console.log("PASS shortlist is deterministic and short when candidates are few");
+
+  const full = answers({ major: "MIS", career_paths: ["exploring", "ux"], industries: ["healthcare"],
+    hobbies: ["Bouldering", "Cooking"], school: "SJSU", first_name: "Alex", year: "Senior", about: "I like building things." });
+  const text = composeInputText(full);
+  for (const s of ["MIS", "Bouldering", "Cooking", "Not sure yet, exploring", "UX research & design", "Healthcare", "SJSU", "Alex", "Senior", "I like building things."]) {
+    assert(text.includes(s), s);
+  }
+  assert(!composeInputText(answers({})).includes("School"));
+  const huge = composeInputText({ major: "M".repeat(150), career_paths: CAREER_PATHS.slice(0, 6).map((c) => c.id),
+    industries: Array(6).fill("x".repeat(60)), hobbies: Array.from({ length: 8 }, (_, i) => `${i}${"h".repeat(39)}`),
+    first_name: "F".repeat(100), school: "S".repeat(150), year: "Y".repeat(100), about: "A".repeat(280) });
+  assert(huge.length <= 1000, `length ${huge.length}`);
+  assert(huge.includes("M".repeat(150)));
+  for (let i = 0; i < 8; i++) assert(huge.includes(`${i}${"h".repeat(39)}`));
+  const minimal = answers({ major: "MIS", career_paths: ["exploring"], hobbies: ["Chess"], industries: [] });
+  assert(hasUsefulInput(composeInputText(minimal)), composeInputText(minimal));
+  console.log("PASS composeInputText");
+
+  const parsed = answersFromText("I study MIS at SJSU and enjoy cooking and bouldering");
+  assert.equal(normalize(parsed.major), "mis");
+  assert(parsed.hobbies.includes("Cooking") && parsed.hobbies.includes("Bouldering"));
+  assert.deepEqual(parsed.career_paths, ["exploring"]);
+  assert.deepEqual(parsed.industries, []);
+  assert.equal(normalize(answersFromText("Management Information Systems major into UX research & design and fintech finance").major), "mis");
+  assert.deepEqual(answersFromText("Management Information Systems major into UX research & design").career_paths, ["ux"]);
+  assert.equal(answersFromText("I like the mission").major, "");
+  assert.equal(answersFromText("Computer Science student").major, "Computer Science");
+  console.log("PASS answersFromText");
+}
 
 // ---- DB section: isolated schema seeded by the real seeder ----
 const run = promisify(execFile);

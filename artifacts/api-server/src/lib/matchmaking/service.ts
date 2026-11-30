@@ -94,7 +94,9 @@ export class MatchmakingService {
     const hasSavedProfile = !!savedProfile && !!(
       savedProfile.school || savedProfile.major || savedProfile.career_goals.trim() || savedProfile.interests.length
     );
-    if (!parsed.success || (!hasSavedProfile && !hasUsefulInput(raw))) {
+    // Structured answers are not wired into the build yet, so free text is
+    // still required; reject before any build is reserved.
+    if (!parsed.success || typeof parsed.data.input_text !== "string" || (!hasSavedProfile && !hasUsefulInput(raw))) {
       await this.store.log(sessionId, raw, "invalid_input", { reason: INPUT_MESSAGE });
       throw new AiActionError(400, "invalid_input", INPUT_MESSAGE);
     }

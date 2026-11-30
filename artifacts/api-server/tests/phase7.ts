@@ -14,6 +14,8 @@ import {
 import { buildOptions } from "../src/lib/options";
 import { DeckStore } from "../src/lib/deck-store";
 import { ConnectionStore } from "../src/lib/connection-store";
+import { AiActionError, MatchmakingService } from "../src/lib/matchmaking/service";
+import { INPUT_MESSAGE } from "../src/lib/matchmaking/config";
 
 // ---- Pure section: no database needed ----
 assert.equal(CAREER_PATHS.find((p) => p.id === "exploring")!.label, "Not sure yet, exploring");
@@ -128,6 +130,22 @@ try {
   await database.query("UPDATE sessions SET data=data || $2::jsonb WHERE id=$1", [sid, JSON.stringify({ answers: { major: "" } })]);
   assert.equal((await decks.state(sid)).answers, null);
   console.log("PASS state.answers: null when absent, parsed when valid, null when invalid");
+  // Until answers are wired into the build, a body without input_text is
+  // rejected before any build is reserved or the provider is called.
+  let providerCalls = 0;
+  const builder = new MatchmakingService(decks, async () => { providerCalls++; throw new Error("provider must not be called"); });
+  const edited = randomUUID();
+  await database.query("INSERT INTO sessions(id,data,expires_at) VALUES($1,$2,clock_timestamp()+interval '1 day')",
+    [edited, JSON.stringify({ edited_profile: visitor })]);
+  for (const [session, body] of [[sid, { answers: goodAnswers }], [edited, {}], [edited, { answers: goodAnswers }]] as const) {
+    await assert.rejects(() => builder.build(session, body, people),
+      (e) => e instanceof AiActionError && e.status === 400 && e.code === "invalid_input" && e.message === INPUT_MESSAGE);
+  }
+  assert.equal(providerCalls, 0);
+  assert.equal((await database.query("SELECT COUNT(*)::int AS n FROM ai_requests")).rows[0].n, 0);
+  assert.equal((await database.query("SELECT COUNT(*)::int AS n FROM usage_log WHERE status='invalid_input'")).rows[0].n, 3);
+  assert.equal((await decks.state(edited)).remaining_builds, 5);
+  console.log("PASS answers-only and empty deck bodies get 400 invalid_input without reserving a build or calling AI");
   console.log("ALL PHASE 7 TESTS PASSED (fixture data only; no AI)");
 } finally {
   await database.end();

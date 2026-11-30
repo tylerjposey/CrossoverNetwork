@@ -1,4 +1,5 @@
 import type { NewProfile } from "@workspace/db";
+import type { CareerPathId } from "./vocab";
 
 type Person = [string, string, string, string, string, string, string[], string];
 const people: Person[] = [
@@ -66,6 +67,194 @@ const people: Person[] = [
   ["Yara", "Wayne State", "Human Resources", "Specialist · 2 years out", "Workplaces that help people grow", "Design apprenticeships for career changers", ["Dance", "Volunteering", "Reading"], "Hiring people without traditional degrees"],
 ];
 
-export const sampleProfiles: NewProfile[] = people.map(([first_name, school, major, year, headline, career_goals, interests, ask_me_about]) => ({
+// Career paths for the original rows, keyed first name|school|major. Those
+// rows are never edited, so their paths live here instead of on the tuple.
+const ORIGINAL_PATHS: Record<string, CareerPathId> = {
+  "Maya|SJSU|MIS": "product",
+  "Jordan|Stanford|Computer Science": "software",
+  "Aisha|Howard|Nursing": "healthcare",
+  "Leo|UC Berkeley|Graphic Design": "design",
+  "Sofia|UCLA|Marketing": "marketing",
+  "Ethan|Santa Clara|Finance": "finance",
+  "Priya|De Anza|Psychology": "research",
+  "Noah|Arizona State|Mechanical Engineering": "engineering",
+  "Camila|University of Texas|Communications": "marketing",
+  "Miles|NYU|Kinesiology": "healthcare",
+  "Zara|SJSU|Computer Science": "software",
+  "Owen|Stanford|Economics": "public_service",
+  "Nia|Howard|Marketing": "marketing",
+  "Arjun|UC Berkeley|MIS": "erp_crm",
+  "Grace|UCLA|Nursing": "healthcare",
+  "Theo|Santa Clara|Mechanical Engineering": "engineering",
+  "Elena|De Anza|Graphic Design": "design",
+  "Kai|Arizona State|Psychology": "ux",
+  "Isabel|University of Texas|Finance": "finance",
+  "Ben|NYU|Computer Science": "software",
+  "Amara|Georgia Tech|Biomedical Engineering": "engineering",
+  "Luca|University of Washington|Environmental Science": "public_service",
+  "Riley|San Francisco State|Communications": "public_service",
+  "Sana|San Diego State|Public Health": "research",
+  "Felix|Purdue|Industrial Engineering": "engineering",
+  "Imani|Spelman|Sociology": "public_service",
+  "Mateo|Cal Poly|Architecture": "design",
+  "Lily|University of Michigan|Data Science": "data_analytics",
+  "Dev|Rutgers|Education": "education",
+  "Quinn|Portland State|Business": "entrepreneurship",
+  "Rosa|University of New Mexico|Public Policy": "public_service",
+  "Malik|Morehouse|Journalism": "research",
+  "Hana|University of Illinois|Information Science": "ux",
+  "Tomás|Florida International University|Supply Chain Management": "public_service",
+  "Esther|Boston University|Social Work": "healthcare",
+  "Wei|Carnegie Mellon|Statistics": "research",
+  "Gabriel|Ohio State|Agricultural Science": "research",
+  "Noor|University of Minnesota|Pharmacy": "healthcare",
+  "Jesse|Gallaudet University|Deaf Studies": "consulting",
+  "Leilani|University of Hawaii at Manoa|Marine Biology": "public_service",
+  "Daniel|Texas A&M|Civil Engineering": "engineering",
+  "Fatima|Hunter College|Urban Planning": "public_service",
+  "Oscar|Northeastern|Cybersecurity": "cybersecurity",
+  "Ruby|University of Colorado Boulder|Aerospace Engineering": "engineering",
+  "Ana|Miami Dade College|Hospitality Management": "entrepreneurship",
+  "Kwame|UNC Chapel Hill|Political Science": "public_service",
+  "Sienna|UC San Diego|Cognitive Science": "ux",
+  "Ayasha|Haskell Indian Nations University|Environmental Science": "public_service",
+  "Victor|Emory|Nutrition Science": "healthcare",
+  "Mei|Rice University|Electrical Engineering": "engineering",
+  "Jamal|Georgia State|Accounting": "finance",
+  "Clara|University of Wisconsin|Linguistics": "research",
+  "Rahul|University of Maryland|Game Design": "design",
+  "Beatriz|UC Irvine|Physical Therapy": "healthcare",
+  "Hugo|Pratt Institute|Industrial Design": "design",
+  "Tara|Ohio University|Film and Media": "design",
+  "Elijah|Tuskegee University|Chemistry": "research",
+  "Paloma|University of Arizona|Anthropology": "ux",
+  "Sean|Babson College|Entrepreneurship": "entrepreneurship",
+  "Yara|Wayne State|Human Resources": "education",
+};
+
+// Roster growth for user testing. Appended only, with each row's career path
+// as the 9th element: a deep MIS cluster across MIS career paths, its
+// neighboring majors, then a second person for many other majors.
+type PathedPerson = [...Person, CareerPathId];
+const morePeople: PathedPerson[] = [
+  // MIS
+  ["Daniela", "SJSU", "MIS", "Junior", "Translating between business and tech teams", "Become a business analyst who writes requirements engineers actually like", ["Gym", "Baking", "Indie music"], "Mapping a messy approval process into a clean workflow", "business_analyst"],
+  ["Marcus", "SJSU", "MIS", "Senior", "Came in undecided, found my lane in systems", "Start as a technology consultant helping mid-size companies modernize", ["Basketball", "Greek life", "Podcasts"], "Being an undecided MIS major and how one case competition changed that", "consulting"],
+  ["Priyanka", "Arizona State", "MIS", "Analyst · 1 year out", "Dashboards that people actually open", "Grow from reporting analyst to analytics lead in retail", ["Board games", "Yoga", "Baking"], "Learning SQL and Tableau on the job", "data_analytics"],
+  ["Tyler", "Texas A&M", "MIS", "Senior", "Curious about how companies get hacked", "Work in a security operations center and grow into incident response", ["Gaming", "Gym", "Anime"], "Studying for my first security certification", "cybersecurity"],
+  ["Kayla", "Georgia State", "Management Information Systems", "Coordinator · 2 years out", "Keeping tech projects on schedule", "Become a certified IT project manager leading system rollouts", ["Faith community", "Volleyball", "Cooking"], "Running standups for a team that has been there for decades", "it_project_management"],
+  ["Andre", "University of Arizona", "MIS", "Junior", "Salesforce nerd in training", "Become a Salesforce administrator and later a CRM architect", ["Basketball", "Music production", "Board games"], "Earning a Salesforce admin certification as a student", "erp_crm"],
+  ["Mia", "UC Irvine", "MIS", "Senior", "Found my fit in user experience", "Move into UX research at a consumer tech company", ["Drawing", "Thrifting", "Fashion"], "I wasn't sure MIS was for me until usability testing clicked", "ux"],
+  ["Jason", "Purdue", "MIS", "Sales Engineer · 1 year out", "Demos that solve real problems", "Grow into a senior sales engineer for cloud software", ["Tennis", "Intramural sports", "Travel"], "What a sales engineer actually does all day", "sales_engineering"],
+  ["Leah", "Indiana University", "MIS", "Sophomore", "Still choosing, but I love solving problems", "Try internships in analytics and business analysis before I commit", ["Swimming", "Writing", "Greek life"], "Being not sure which MIS path to pick, and how I'm testing options", "business_analyst"],
+  ["Carlos", "Florida International University", "MIS", "Senior", "ERP systems keep the world running", "Join an SAP implementation team at a consulting firm", ["Soccer", "Gym", "Music production"], "My internship configuring SAP for a food distributor", "erp_crm"],
+  ["Hannah", "University of Minnesota", "MIS", "Product Analyst · 1 year out", "From help desk to product", "Become a product manager for workplace software", ["Baking", "Board games", "Hiking"], "Moving from IT support into a product role", "product"],
+  ["Jin", "University of Washington", "Management Information Systems", "Junior", "Turning data into decisions", "Become a data analyst at a healthcare company", ["Tennis", "Anime", "Piano"], "Cleaning hospital scheduling data for a class project", "data_analytics"],
+  ["Olivia", "Ohio State", "MIS", "Consultant · 2 years out", "Technology consulting with people first", "Lead digital transformation projects for public agencies", ["Running", "Faith community", "Travel"], "What first-year consultants actually do", "consulting"],
+  ["Brandon", "Rutgers", "MIS", "Senior", "Protecting small businesses online", "Become a security analyst focused on cloud systems", ["Volleyball", "Gaming", "Intramural sports"], "Building a home lab to practice security", "cybersecurity"],
+  ["Gabriela", "University of Texas", "Management Information Systems", "Junior", "Making launches less chaotic", "Manage IT projects for a hospital system", ["Dance", "Greek life", "Fashion"], "Leading my student org's website rebuild", "it_project_management"],
+  // Computer Science
+  ["Ahmed", "Arizona State", "Computer Science", "Junior", "Backend systems that hold up", "Become a backend engineer at a fintech company", ["Gym", "Anime", "Chess"], "My first internship on a payments team", "software"],
+  ["Chloe", "University of Michigan", "Computer Science", "Senior", "Software for classrooms", "Build learning software as a full-stack engineer", ["Board games", "Writing", "Swimming"], "Teaching kids to code at a public library", "software"],
+  ["Diego", "Cal Poly", "Computer Science", "Engineer · 1 year out", "Shipping mobile apps people keep", "Grow into a mobile engineering lead", ["Soccer", "Music production", "Skateboarding"], "Turning an internship into a return offer", "software"],
+  // Information Science
+  ["Naomi", "University of Washington", "Information Science", "Junior", "Information should be easy to trust", "Do UX research on search and recommendation products", ["Reading", "Baking", "Tennis"], "Running card-sorting studies with classmates", "ux"],
+  ["Patrick", "University of Maryland", "Information Science", "Senior", "Open data, cleaned up", "Become a data analyst for a city government", ["Board games", "Cycling", "Writing"], "Cleaning up messy open city data", "data_analytics"],
+  ["Lucia", "University of Michigan", "Information Science", "Sophomore", "Designing for how people search", "Become a UX designer for nonprofits", ["Drawing", "Fashion", "Volunteering"], "Redesigning a food bank's sign-up page", "ux"],
+  ["Samuel", "University of Illinois", "Information Science", "Analyst · 2 years out", "Systems that connect teams", "Become a business analyst in healthcare IT", ["Basketball", "Faith community", "Podcasts"], "Writing user stories for an electronic records rollout", "business_analyst"],
+  ["Ivy", "Syracuse University", "Information Science", "Senior", "Product thinking with an information lens", "Become an associate product manager", ["Anime", "Writing", "Yoga"], "Running my first product discovery interviews", "product"],
+  // Data Science
+  ["Rohan", "UC San Diego", "Data Science", "Junior", "Models with real-world stakes", "Build forecasting models for clean energy companies", ["Tennis", "Chess", "Hiking"], "Forecasting campus energy use", "data_analytics"],
+  ["Emily", "UC Berkeley", "Data Science", "Senior", "Sports stats, but make it useful", "Work in sports analytics for a pro team", ["Basketball", "Intramural sports", "Podcasts"], "Building a player-performance dashboard", "data_analytics"],
+  ["Kofi", "Georgia Tech", "Data Science", "Data Scientist · 1 year out", "Fairer algorithms", "Research bias in lending and hiring models", ["Soccer", "Reading", "Music production"], "Auditing a credit model for bias", "research"],
+  ["Valeria", "University of Texas", "Data Science", "Sophomore", "Learning to ask better questions of data", "Become a marketing analyst at a consumer brand", ["Dance", "Baking", "Thrifting"], "Surviving my first Kaggle competition", "data_analytics"],
+  ["Nathan", "Purdue", "Data Science", "Senior", "Machine learning for farms", "Build machine learning tools for agriculture", ["Camping", "Gaming", "Gym"], "Predicting crop yields from satellite images", "software"],
+  // Business
+  ["Jasmine", "SJSU", "Business", "Junior", "Operations that run smoothly", "Become an operations consultant", ["Greek life", "Volleyball", "Baking"], "Case competitions as a first-timer", "consulting"],
+  ["Logan", "Indiana University", "Business", "Senior", "Helping local shops grow", "Start a business that helps restaurants go digital", ["Entrepreneurship club", "Gym", "Cooking"], "Pitching at a campus startup weekend", "entrepreneurship"],
+  ["Aaliyah", "Howard", "Business", "Associate · 1 year out", "Strategy with purpose", "Grow into a strategy consultant for mission-driven organizations", ["Faith community", "Writing", "Dance"], "Life as a first-year strategy associate", "consulting"],
+  ["Henry", "Babson College", "Business", "Sophomore", "Learning by building", "Run a consumer product company", ["Entrepreneurship club", "Tennis", "Fashion"], "Selling handmade goods at campus markets", "entrepreneurship"],
+  ["Mariana", "Santa Clara", "Business", "Senior", "Telling the story behind software", "Lead product marketing at a software company", ["Swimming", "Greek life", "Travel"], "Landing a product marketing internship", "marketing"],
+  // Accounting
+  ["Kevin", "SJSU", "Accounting", "Senior", "Audit is detective work", "Become a CPA working in IT audit", ["Gym", "Board games", "Basketball"], "Why IT audit sits between accounting and MIS", "finance"],
+  ["Destiny", "Georgia State", "Accounting", "Junior", "Taxes, made less scary", "Run a free tax clinic for students and families", ["Faith community", "Volunteering", "Baking"], "Volunteering at a free tax prep site", "finance"],
+  ["Eli", "Ohio State", "Accounting", "Staff Accountant · 1 year out", "Close the books, open doors", "Move into forensic accounting", ["Swimming", "Reading", "Chess"], "Studying for the CPA exam while working", "finance"],
+  ["Sara", "University of Illinois", "Accounting", "Senior", "Accounting systems nerd", "Implement ERP finance modules as a consultant", ["Greek life", "Tennis", "Writing"], "How accountants end up in ERP consulting", "erp_crm"],
+  ["Michael", "Florida International University", "Accounting", "Sophomore", "Numbers for nonprofits", "Become a finance director at a nonprofit", ["Soccer", "Volunteering", "Travel"], "Keeping my student club's budget honest", "finance"],
+  // Finance
+  ["Alex", "NYU", "Finance", "Analyst · 1 year out", "Investing with a long view", "Grow into sustainable investing", ["Running", "Tennis", "Podcasts"], "What the first year as an analyst looks like", "finance"],
+  ["Hailey", "Indiana University", "Finance", "Junior", "Fintech curious", "Work on fintech products that help people save", ["Greek life", "Gym", "Fashion"], "Comparing banking and fintech internships", "product"],
+  ["Omar", "University of Minnesota", "Finance", "Senior", "Credit unions for everyone", "Build community lending programs", ["Soccer", "Faith community", "Cooking"], "How credit unions differ from banks", "finance"],
+  ["Julia", "Boston University", "Finance", "Senior", "Corporate finance meets data", "Become a financial planning and analysis analyst", ["Swimming", "Baking", "Piano"], "Building a three-statement model from scratch", "finance"],
+  // Marketing
+  ["Bianca", "SJSU", "Marketing", "Junior", "Brands built on community", "Run social media for consumer brands", ["Fashion", "Dance", "Thrifting"], "Growing my club's following from zero", "marketing"],
+  ["Jake", "University of Arizona", "Marketing", "Coordinator · 1 year out", "Marketing with the numbers to back it", "Lead marketing analytics for an ecommerce brand", ["Intramural sports", "Gym", "Podcasts"], "A/B testing email campaigns", "marketing"],
+  ["Rina", "UC Irvine", "Marketing", "Senior", "Games deserve great launches", "Market indie video games", ["Anime", "Gaming", "Music production"], "Launching a student-made game", "marketing"],
+  // Nursing
+  ["Tanya", "SJSU", "Nursing", "Senior", "Nursing meets informatics", "Become a nurse informaticist improving hospital systems", ["Faith community", "Yoga", "Baking"], "Why nurses should help design health records", "healthcare"],
+  ["Joseph", "University of Michigan", "Nursing", "Nurse · 2 years out", "ER nights, steady hands", "Become a nurse practitioner", ["Running", "Board games", "Swimming"], "Working night shifts in the emergency room", "healthcare"],
+  ["Fiona", "Arizona State", "Nursing", "Junior", "Care in rural places", "Work in rural community health", ["Hiking", "Volleyball", "Writing"], "Clinical rotations in small towns", "healthcare"],
+  // Psychology
+  ["Lauren", "SJSU", "Psychology", "Senior", "Why people click", "Become a UX researcher at a tech company", ["Writing", "Yoga", "Indie music"], "Running my first usability study", "ux"],
+  ["Marco", "Ohio State", "Psychology", "Junior", "Minds at work", "Study what makes teams work well as an organizational psychologist", ["Volleyball", "Board games", "Podcasts"], "Surveying student employees about burnout", "research"],
+  ["Asha", "University of Maryland", "Psychology", "Research Assistant · 1 year out", "Teen mental health, taken seriously", "Research digital mental health tools for teens", ["Anime", "Poetry", "Swimming"], "Working in a clinical research lab", "research"],
+  // Mechanical Engineering
+  ["Ryan", "Purdue", "Mechanical Engineering", "Senior", "Engines to electric", "Design electric drivetrains", ["Intramural sports", "Woodworking", "Gym"], "Our Formula SAE electric car", "engineering"],
+  ["Adriana", "Georgia Tech", "Mechanical Engineering", "Engineer · 1 year out", "Robots on the factory floor", "Design safer collaborative robots", ["Soccer", "Piano", "Camping"], "Going from co-op to full-time", "engineering"],
+  ["Ken", "Cal Poly", "Mechanical Engineering", "Junior", "Gear that lasts", "Design outdoor gear that can be repaired", ["Surfing", "Skateboarding", "Music production"], "Prototyping a repairable surfboard fin", "engineering"],
+  // Communications
+  ["Brianna", "Howard", "Communications", "Senior", "Stories that build trust", "Lead communications for a health nonprofit", ["Faith community", "Writing", "Dance"], "Running my church's social media", "marketing"],
+  ["Liam", "San Francisco State", "Communications", "Associate · 1 year out", "Explaining tech to everyone", "Grow into public relations for tech startups", ["Podcasts", "Tennis", "Film"], "Pitching stories to reporters", "marketing"],
+  ["Selena", "University of Texas", "Communications", "Junior", "Campus voice, bigger mic", "Work in brand communications for fashion", ["Greek life", "Fashion", "Photography"], "Running PR for my sorority's philanthropy week", "marketing"],
+  // Biology
+  ["Zoe", "UC Davis", "Biology", "Senior", "Plants under pressure", "Research drought-resistant crops", ["Gardening", "Hiking", "Baking"], "Working in a plant genetics lab", "research"],
+  ["Isaiah", "Morehouse", "Biology", "Junior", "Pre-med with a community focus", "Become a family doctor in my hometown", ["Basketball", "Faith community", "Piano"], "Balancing pre-med classes and work", "healthcare"],
+  ["Anika", "University of Washington", "Biology", "Research Tech · 1 year out", "Biotech from the bench", "Grow into a biotech research scientist", ["Bouldering", "Board games", "Writing"], "What lab work is like after graduation", "research"],
+  ["Mason", "Texas A&M", "Biology", "Senior", "Animals and the people who care for them", "Become a large-animal veterinarian", ["Camping", "Intramural sports", "Gym"], "Shadowing a rural vet", "healthcare"],
+  // A second person for many other majors
+  ["Yusuf", "Rutgers", "Economics", "Senior", "The economics of everyday choices", "Become an economic consultant", ["Chess", "Writing", "Soccer"], "My behavioral economics research on saving", "consulting"],
+  ["Tessa", "SJSU", "Cybersecurity", "Junior", "Breaking things to make them safer", "Become a penetration tester", ["Gaming", "Bouldering", "Anime"], "Capture-the-flag competitions for beginners", "cybersecurity"],
+  ["Arturo", "UC Davis", "Statistics", "Senior", "Counting what counts", "Become a biostatistician", ["Board games", "Running", "Gardening"], "Designing a survey on farmworker health", "research"],
+  ["Nadia", "University of Arizona", "Entrepreneurship", "Junior", "Founder of a tiny snack brand", "Grow a food startup into grocery stores", ["Entrepreneurship club", "Baking", "Fashion"], "Selling at farmers markets", "entrepreneurship"],
+  ["Brian", "Arizona State", "Supply Chain Management", "Analyst · 1 year out", "Logistics with data", "Become a supply chain analyst at a chip maker", ["Intramural sports", "Gym", "Travel"], "What a supply chain analyst does day to day", "business_analyst"],
+  ["Monica", "Texas A&M", "Human Resources", "Senior", "People, process and systems", "Work on HR systems like Workday", ["Faith community", "Volleyball", "Reading"], "Why HR needs tech skills", "erp_crm"],
+  ["Trevor", "UC Davis", "Kinesiology", "Junior", "Athletes recover smarter", "Become a sports physical therapist", ["Gym", "Swimming", "Basketball"], "Working with our athletic training staff", "healthcare"],
+  ["Lena", "Emory", "Public Health", "Graduate student", "Data for healthier communities", "Become an epidemiologist", ["Running", "Writing", "Volunteering"], "Tracking flu season with wastewater data", "research"],
+  ["Chris", "Georgia Tech", "Industrial Engineering", "Engineer · 2 years out", "Less waiting in hospitals", "Lead process improvement for hospitals", ["Intramural sports", "Board games", "Cycling"], "Cutting ER wait times with simulation", "engineering"],
+  ["Keisha", "Temple University", "Sociology", "Senior", "Neighborhoods tell stories", "Lead community research for a foundation", ["Faith community", "Poetry", "Volunteering"], "Collecting oral histories on my block", "public_service"],
+  ["Andres", "University of Texas", "Architecture", "Junior", "Housing that handles the heat", "Design climate-resilient housing", ["Drawing", "Skateboarding", "Travel"], "Passive cooling in desert homes", "design"],
+  ["Morgan", "San Diego State", "Education", "Senior", "Teaching with technology", "Become an instructional designer", ["Board games", "Writing", "Volleyball"], "Designing online lessons that hold attention", "education"],
+  ["Elliot", "Georgetown University", "Public Policy", "Graduate student", "Tech policy for people", "Work on consumer privacy policy", ["Tennis", "Podcasts", "Reading"], "Comparing state privacy laws", "public_service"],
+  ["Pilar", "Northwestern University", "Journalism", "Junior", "Data stories with heart", "Become a data journalist", ["Writing", "Photography", "Swimming"], "Digging through public records", "research"],
+  ["Dakota", "University of New Mexico", "Social Work", "Senior", "Family support with care", "Support tribal youth programs", ["Beadwork", "Hiking", "Volunteering"], "Youth mentoring in my community", "public_service"],
+  ["Hector", "Cal Poly", "Civil Engineering", "Senior", "Water for growing towns", "Design water infrastructure for small cities", ["Camping", "Soccer", "Woodworking"], "Our senior project on stormwater reuse", "engineering"],
+  ["June", "Portland State", "Urban Planning", "Planner · 1 year out", "Transit that shows up", "Plan better bus networks", ["Cycling", "Board games", "Indie music"], "Redrawing a bus route with riders", "public_service"],
+  ["Marisol", "UNLV", "Hospitality Management", "Junior", "Events that run like clockwork", "Run event marketing for a hotel group", ["Dance", "Travel", "Fashion"], "Working my first big convention", "marketing"],
+  ["Caleb", "University of Georgia", "Political Science", "Senior", "Local government matters", "Work in city government", ["Faith community", "Podcasts", "Basketball"], "Interning at city hall", "public_service"],
+  ["Lin", "UC Berkeley", "Cognitive Science", "Junior", "Attention is a design problem", "Become a UX researcher for productivity tools", ["Anime", "Piano", "Yoga"], "Running an eye-tracking study", "ux"],
+  ["Samir", "University of Michigan", "Electrical Engineering", "Engineer · 1 year out", "Chips that sip power", "Design low-power chips for wearables", ["Music production", "Chess", "Swimming"], "Going from class projects to chip design", "engineering"],
+  ["Robin", "DePaul University", "Game Design", "Junior", "Cozy games with heart", "Design narrative games", ["Anime", "Writing", "Board games"], "Writing branching dialogue", "design"],
+  ["Oliver", "Chapman University", "Film and Media", "Senior", "Editing is storytelling", "Edit documentaries", ["Film", "Music production", "Surfing"], "Cutting a short doc in a weekend", "design"],
+  ["Freya", "Rhode Island School of Design", "Industrial Design", "Senior", "Products for small hands", "Design toys that teach", ["Drawing", "Woodworking", "Baking"], "Testing toy prototypes with kids", "design"],
+  ["Darius", "Northeastern", "Physical Therapy", "DPT student", "Getting athletes back in the game", "Become a sports physical therapist", ["Gym", "Basketball", "Intramural sports"], "Clinical rotations in sports medicine", "healthcare"],
+  ["Camille", "University of Wisconsin", "Nutrition Science", "Senior", "Food that fits your culture", "Become a registered dietitian", ["Cooking", "Baking", "Gardening"], "Culturally grounded meal plans", "healthcare"],
+  ["Ibrahim", "University of Houston", "Chemistry", "Junior", "Greener plastics", "Research recyclable polymers", ["Chess", "Soccer", "Reading"], "Undergrad research in a polymer lab", "research"],
+  ["Winona", "University of New Mexico", "Anthropology", "Senior", "Culture shapes technology", "Do UX research with tribal communities", ["Beadwork", "Hiking", "Photography"], "Community-led research methods", "ux"],
+  ["Mateus", "University of Arizona", "Linguistics", "Graduate student", "Teaching computers new languages", "Become a computational linguist", ["Reading", "Travel", "Piano"], "Building a speech dataset", "software"],
+];
+
+const pathByKey = new Map<string, CareerPathId>([
+  ...Object.entries(ORIGINAL_PATHS),
+  ...morePeople.map(([first_name, school, major, , , , , , path]) => [`${first_name}|${school}|${major}`, path] as const),
+]);
+
+/** Career path of a sample person, keyed by first name + school + major. */
+export function careerPathOf(p: { first_name: string; school: string; major: string }): CareerPathId {
+  const path = pathByKey.get(`${p.first_name}|${p.school}|${p.major}`);
+  if (!path) throw new Error(`No career path for sample profile ${p.first_name} (${p.school}, ${p.major})`);
+  return path;
+}
+
+export const sampleProfiles: NewProfile[] = [...people, ...morePeople].map(([first_name, school, major, year, headline, career_goals, interests, ask_me_about]) => ({
   first_name, school, major, year, headline, career_goals, interests, ask_me_about, is_sample: true,
 }));

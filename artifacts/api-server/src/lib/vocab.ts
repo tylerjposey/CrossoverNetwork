@@ -71,7 +71,7 @@ export const MAJOR_GROUPS: readonly string[][] = [
     "Entrepreneurship", "Communications", "Finance", "Accounting", "Economics"],
   // Health
   ["Nursing", "Public Health", "Kinesiology", "Pharmacy", "Nutrition Science", "Physical Therapy",
-    "Biomedical Engineering", "Psychology", "Chemistry"],
+    "Biomedical Engineering", "Psychology", "Chemistry", "Biology"],
   // Engineering
   ["Mechanical Engineering", "Biomedical Engineering", "Industrial Engineering", "Civil Engineering",
     "Aerospace Engineering", "Electrical Engineering", "Computer Science", "Chemistry", "Industrial Design"],
@@ -83,7 +83,7 @@ export const MAJOR_GROUPS: readonly string[][] = [
     "Anthropology", "Linguistics", "Cognitive Science", "Urban Planning", "Deaf Studies", "Public Health"],
   // Environment
   ["Environmental Science", "Marine Biology", "Agricultural Science", "Urban Planning", "Civil Engineering",
-    "Chemistry", "Public Policy"],
+    "Chemistry", "Public Policy", "Biology"],
   // Education
   ["Education", "Linguistics", "Deaf Studies", "Social Work", "Psychology", "Kinesiology"],
 ];

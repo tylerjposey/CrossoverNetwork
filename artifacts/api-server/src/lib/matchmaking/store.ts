@@ -62,6 +62,18 @@ export class MatchmakingStore {
     return rows[0].id;
   }
 
+  /** Everyone this visitor swiped on, across all decks. Connected on any deck wins over passed. */
+  async seenProfiles(sessionId: string): Promise<{ passed: Set<number>; connected: Set<number> }> {
+    const { rows } = await this.database.query<{ profile_id: number; connected: boolean }>(
+      "SELECT profile_id, bool_or(direction <> 'left') AS connected FROM swipes WHERE session_id=$1 GROUP BY profile_id",
+      [sessionId],
+    );
+    return {
+      passed: new Set(rows.filter((r) => !r.connected).map((r) => r.profile_id)),
+      connected: new Set(rows.filter((r) => r.connected).map((r) => r.profile_id)),
+    };
+  }
+
   async session(sessionId: string): Promise<Record<string, unknown>> {
     const { rows } = await this.database.query("SELECT data FROM sessions WHERE id=$1", [sessionId]);
     if (!rows[0]) throw new Error("Anonymous session missing");

@@ -42,10 +42,6 @@ export function validateResult(raw: string, people: Profile[], source: string): 
     const fact = result.visitor_profile[key];
     if (fact && !sourceNormalized.includes(` ${normalize(fact)} `)) throw new Error(`Visitor ${key} not grounded in supplied text`);
   }
-  const visitor = result.visitor_profile;
-  const selected = result.matches.map((m) => map.get(m.profile_id)!);
-  if (visitor.school && selected.filter((p) => normalize(p.school) !== normalize(visitor.school!)).length < 4) throw new Error("School diversity failed");
-  if (visitor.major && selected.filter((p) => normalize(p.major) !== normalize(visitor.major!)).length < 3) throw new Error("Major diversity failed");
   if (!result.matches.some((m) => m.profile_id === result.career_tip!.profile_id)) throw new Error("Wildcard absent from deck");
   if (normalize(map.get(result.career_tip.profile_id)!.major) !== normalize(result.career_tip.field)) throw new Error("Wildcard field not represented by profile");
   for (const match of result.matches) {

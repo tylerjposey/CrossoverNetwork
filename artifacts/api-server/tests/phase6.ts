@@ -48,15 +48,15 @@ try {
   assert.equal(before.length, 30);
   await Promise.all([seed(), seed()]);
   await seed();
-  assert.equal(await count("SELECT COUNT(*)::int AS n FROM profiles"), 60);
-  assert.equal(await count("SELECT COUNT(DISTINCT (first_name,school,major))::int AS n FROM profiles"), 60);
+  assert.equal(await count("SELECT COUNT(*)::int AS n FROM profiles"), sampleProfiles.length);
+  assert.equal(await count("SELECT COUNT(DISTINCT (first_name,school,major))::int AS n FROM profiles"), sampleProfiles.length);
   const after = (await database.query("SELECT * FROM profiles ORDER BY id")).rows;
   assert.deepEqual(after.slice(0, 30), before);
   assert.deepEqual(after.slice(30).map((p) => p.first_name), sampleProfiles.slice(30).map((p) => p.first_name));
   assert.equal(await count("SELECT COUNT(*)::int AS n FROM usage_log"), 1);
   assert.equal(await count("SELECT COUNT(*)::int AS n FROM profiles WHERE is_sample=false"), 0);
   assert(sampleProfiles.every((p) => !/@|https?:|www\.|\d{3}[\s.-]?\d{4}/.test(JSON.stringify(p))));
-  console.log("PASS previously seeded 30-profile DB topped up to 60 by concurrent + restarted seeders; original rows/IDs and existing logs untouched; no contact info");
+  console.log(`PASS previously seeded 30-profile DB topped up to ${sampleProfiles.length} by concurrent + restarted seeders; original rows/IDs and existing logs untouched; no contact info`);
 
   // ---- A2: deck filter over an existing deck, no AI ----
   const decks = new DeckStore(database);

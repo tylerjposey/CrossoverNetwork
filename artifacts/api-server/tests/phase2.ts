@@ -7,6 +7,7 @@ import { MatchmakingStore } from "../src/lib/matchmaking/store";
 import { validateResult } from "../src/lib/matchmaking/validate";
 import { taggedData } from "../src/lib/matchmaking/input";
 import type { AiProvider } from "../src/lib/matchmaking/provider";
+import { fixtureDeck } from "./fixture-deck";
 import { AI_BREAK_MESSAGE, GLOBAL_DAILY_AI_CAP, INPUT_MESSAGE, VISITOR_LIMIT_MESSAGE } from "../src/lib/matchmaking/config";
 
 // All provider replies here are explicitly fixtures. Tests use PostgreSQL in an
@@ -43,7 +44,8 @@ try {
     assert(request.timeoutMs <= 30_000);
     assert(request.signal instanceof AbortSignal);
     observed.push(request);
-    return { text: JSON.stringify(fixture), stopReason: "end_turn" };
+    // Builds send only a shortlist, so pick from the profiles actually sent.
+    return { text: fixtureDeck(request, fixture.visitor_profile), stopReason: "end_turn" };
   };
   const store = new MatchmakingStore(testPool);
   const service = new MatchmakingService(store, mock);
@@ -105,10 +107,10 @@ try {
 
   const retryId = await visitor();
   let retryCalls = 0;
-  const retry = new MatchmakingService(store, async () => {
+  const retry = new MatchmakingService(store, async (request) => {
     retryCalls++;
     return retryCalls === 1 ? { text: '{"unfinished":', stopReason: "max_tokens" }
-      : { text: JSON.stringify(fixture), stopReason: "end_turn" };
+      : { text: fixtureDeck(request, fixture.visitor_profile), stopReason: "end_turn" };
   });
   await retry.build(retryId, { input_text: text }, people);
   assert.equal(retryCalls, 2);
@@ -119,9 +121,9 @@ try {
 
   const malformedRetryId = await visitor();
   let malformedRetryCalls = 0;
-  const malformedRetry = new MatchmakingService(store, async () => {
+  const malformedRetry = new MatchmakingService(store, async (request) => {
     malformedRetryCalls++;
-    return { text: malformedRetryCalls === 1 ? '{"not_json":' : JSON.stringify(fixture), stopReason: "end_turn" };
+    return { text: malformedRetryCalls === 1 ? '{"not_json":' : fixtureDeck(request, fixture.visitor_profile), stopReason: "end_turn" };
   });
   await malformedRetry.build(malformedRetryId, { input_text: text }, people);
   assert.equal(malformedRetryCalls, 2);
@@ -159,12 +161,12 @@ try {
   console.log("PASS hard overall deadline aborts a hung provider (shortened clock in isolated test)");
 
   const rewriteId = await visitor();
-  await service.build(rewriteId, { input_text: text }, people);
+  const rewriteBuild = await service.build(rewriteId, { input_text: text }, people);
   const rewriteService = new MatchmakingService(store, async (request) => {
     assert.equal(request.maxTokens, 500);
     return { text: JSON.stringify({ icebreaker: "Hi Maya! I study MIS and want to build healthcare tools; what did your clinic project teach you?" }), stopReason: "end_turn" };
   });
-  await rewriteService.rewrite(rewriteId, { profile_id: selected[0]!.id }, people);
+  await rewriteService.rewrite(rewriteId, { profile_id: rewriteBuild.result.matches[0]!.profile_id }, people);
   assert.equal(await store.remaining(rewriteId), 3);
   const savedDeck = (await store.session(rewriteId)).deck as typeof fixture;
   assert(savedDeck.matches[0]!.icebreaker.startsWith("Hi Maya!"));

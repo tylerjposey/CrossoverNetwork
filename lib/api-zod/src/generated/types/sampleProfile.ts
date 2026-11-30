@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { CareerPathId } from './careerPathId';
 
 export interface SampleProfile {
   id: number;
@@ -17,4 +18,5 @@ export interface SampleProfile {
   interests: string[];
   ask_me_about: string;
   is_sample: boolean;
+  career_path: CareerPathId;
 }

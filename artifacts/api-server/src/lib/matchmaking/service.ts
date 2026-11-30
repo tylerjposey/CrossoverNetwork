@@ -5,6 +5,9 @@ import { BuildCrossoverDeckBody, RewriteCrossoverIcebreakerBody, SimulateCrossov
 import type { Profile } from "@workspace/db";
 import { z } from "zod";
 import { MatchmakingStore } from "./store";
+import { shortlist } from "./shortlist";
+import { answersFromText, composeInputText } from "./answers";
+import { withCareerPath } from "../sample-profiles";
 import { anthropicProvider, type AiProvider, type ProviderReply } from "./provider";
 import { validateResult, resultSchema } from "./validate";
 import { hasUsefulInput, taggedData } from "./input";
@@ -12,7 +15,7 @@ import { MATCHMAKER_SYSTEM, REPLY_SYSTEM, REWRITE_SYSTEM } from "./prompt";
 import { redactText } from "../redact";
 import {
   AI_BREAK_MESSAGE, ATTEMPT_TIMEOUT_MS, DECK_DEADLINE_MS, DECK_MAX_TOKENS,
-  INPUT_MESSAGE, REPLY_MAX_CHARS, REPLY_MAX_TOKENS, REWRITE_MAX_TOKENS, VISITOR_LIMIT_MESSAGE,
+  INPUT_MESSAGE, REPLY_MAX_CHARS, REPLY_MAX_TOKENS, REWRITE_MAX_TOKENS, ROSTER_EXHAUSTED_MESSAGE, VISITOR_LIMIT_MESSAGE,
 } from "./config";
 
 const replySchema = z.object({ reply: z.string().trim().min(1).max(REPLY_MAX_CHARS) }).strict();
@@ -23,6 +26,13 @@ export function parseReply(raw: string): string {
   if (redactText(reply) !== reply || /(^|[\s(])@[\w.]{2,}/.test(reply)) throw new Error("Reply contained contact details");
   return reply;
 }
+
+const SHORTLIST_SIZE = 30;
+// Orval does not make nested objects strict: unknown keys inside answers must
+// be rejected, not silently stripped.
+const deckBodySchema = BuildCrossoverDeckBody.extend({
+  answers: BuildCrossoverDeckBody.shape.answers.unwrap().strict().optional(),
+}).strict();
 
 export class AiActionError extends Error {
   constructor(readonly status: number, readonly code: "invalid_input" | "insufficient_input" | "visitor_limit" | "global_limit" | "ai_unavailable" | "invalid_profile", message: string) {
@@ -83,41 +93,63 @@ export class MatchmakingService {
 
   async build(sessionId: string, body: unknown, people: Profile[]) {
     const deadline = Date.now() + this.deckDeadlineMs;
-    const raw = body && typeof body === "object" && "input_text" in body && typeof body.input_text === "string"
-      ? body.input_text : JSON.stringify(body) ?? "";
-    // Keep even rejected text server-side so retry/refresh never loses it.
-    await this.store.saveSession(sessionId, { input_text: raw });
-    const parsed = BuildCrossoverDeckBody.strict().safeParse(body);
+    const parsed = deckBodySchema.safeParse(body);
+    const answers = parsed.success ? parsed.data.answers : undefined;
+    let raw: string;
+    // Keep even rejected input server-side so retry/refresh never loses it;
+    // answers are saved only once they pass validation.
+    if (answers) {
+      raw = composeInputText(answers);
+      await this.store.saveSession(sessionId, { input_text: raw, answers });
+    } else {
+      raw = body && typeof body === "object" && "input_text" in body && typeof body.input_text === "string"
+        ? body.input_text : JSON.stringify(body) ?? "";
+      await this.store.saveSession(sessionId, { input_text: raw });
+    }
     const session = await this.store.session(sessionId);
     const saved = resultSchema.shape.visitor_profile.safeParse(session.edited_profile ?? null);
     const savedProfile = saved.success ? saved.data : null;
     const hasSavedProfile = !!savedProfile && !!(
       savedProfile.school || savedProfile.major || savedProfile.career_goals.trim() || savedProfile.interests.length
     );
-    if (!parsed.success || (!hasSavedProfile && !hasUsefulInput(raw))) {
+    const usefulText = parsed.success && typeof parsed.data.input_text === "string" && (hasSavedProfile || hasUsefulInput(raw));
+    if (!parsed.success || (!answers && !usefulText)) {
       await this.store.log(sessionId, raw, "invalid_input", { reason: INPUT_MESSAGE });
       throw new AiActionError(400, "invalid_input", INPUT_MESSAGE);
+    }
+    // Freshness: never resend people already connected with; passed people
+    // come back only to fill slots when too few unseen people remain.
+    const seen = await this.store.seenProfiles(sessionId);
+    const unseen = people.filter((p) => !seen.connected.has(p.id) && !seen.passed.has(p.id));
+    const passedBack = unseen.length < SHORTLIST_SIZE
+      ? people.filter((p) => seen.passed.has(p.id) && !seen.connected.has(p.id)) : [];
+    if (unseen.length + passedBack.length < 10) {
+      await this.store.log(sessionId, raw, "invalid_input", { reason: ROSTER_EXHAUSTED_MESSAGE });
+      throw new AiActionError(422, "insufficient_input", ROSTER_EXHAUSTED_MESSAGE);
     }
     await this.reserve(sessionId, "deck", raw);
     let output: ReturnType<typeof validateResult>;
     try {
-      const compact = people.map(({ id, first_name, school, major, year, career_goals, interests, ask_me_about }) =>
-        ({ id, first_name, school, major, year, career_goals, interests, ask_me_about }));
-      const user = [taggedData("visitor_text", parsed.data.input_text), taggedData("saved_profile", savedProfile),
-        taggedData("profiles", compact)].join("\n");
+      // Text-only builds are scored from a best-effort parse that is never sent or saved.
+      const list = shortlist(answers ?? answersFromText(raw), unseen, SHORTLIST_SIZE, passedBack);
+      const compact = list.map(({ id, first_name, school, major, year, career_goals, interests, ask_me_about }) =>
+        ({ id, first_name, school, major, year, career_goals, interests, ask_me_about,
+          career_path: withCareerPath({ first_name, school, major }).career_path }));
+      const user = [taggedData("visitor_text", raw), taggedData("visitor_answers", answers ?? null),
+        taggedData("saved_profile", savedProfile), taggedData("profiles", compact)].join("\n");
       let correction = "";
       output = undefined as never;
       for (let attempt = 0; attempt < 2; attempt++) {
         const response = await this.call(MATCHMAKER_SYSTEM, user + correction, DECK_MAX_TOKENS, deadline);
         try {
           if (response.stopReason !== "end_turn") throw new Error(`Incomplete model response: ${response.stopReason}`);
-          output = validateResult(response.text, people, raw + (savedProfile ? JSON.stringify(savedProfile) : ""));
+          output = validateResult(response.text, list, raw + (savedProfile ? JSON.stringify(savedProfile) : ""));
           if (Date.now() >= deadline) throw new Error("AI request deadline exceeded");
           break;
         } catch (malformed) {
           if (attempt === 1 || Date.now() >= deadline) throw malformed;
           this.reportError({ stage: "retrying_invalid_output", ...errorMetadata(malformed) });
-          correction = "\n" + taggedData("correction", "Previous output was incomplete or did not meet the schema, grounded IDs/facts, diversity or one-sentence requirements. Return a fresh compact valid JSON object.");
+          correction = "\n" + taggedData("correction", "Previous output was incomplete or did not meet the schema, grounded IDs/facts or one-sentence requirements. Return a fresh compact valid JSON object.");
         }
       }
       if (output.insufficient_input) {

@@ -8,13 +8,17 @@
 
 export * from './actionError';
 export * from './actionErrorCode';
+export * from './careerPathId';
+export * from './careerPathOption';
 export * from './careerTip';
 export * from './connection';
 export * from './connectionDirection';
 export * from './connectionList';
+export * from './crossoverOptions';
 export * from './deckActionErrorResponse';
 export * from './deckActionFailure';
 export * from './deckActionFailureCode';
+export * from './deckAnswers';
 export * from './deckBuild';
 export * from './deckFilter';
 export * from './deckFilterInput';
@@ -30,6 +34,7 @@ export * from './historyRecordStatus';
 export * from './icebreakerDraft';
 export * from './icebreakerEdit';
 export * from './icebreakerInput';
+export * from './industryOption';
 export * from './matchmakingResult';
 export * from './nextStep';
 export * from './nextStepKind';

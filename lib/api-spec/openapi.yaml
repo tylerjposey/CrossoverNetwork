@@ -216,6 +216,16 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HistoryPage"
+  /crossover/options:
+    get:
+      operationId: getCrossoverOptions
+      summary: Choices for the start-page questions, without AI
+      responses:
+        "200":
+          description: Career paths, industries, hobbies and the roster's majors
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/CrossoverOptions"}
   /crossover/profiles:
     get:
       operationId: getCrossoverProfiles
@@ -442,12 +452,71 @@ components:
             - {type: "null"}
         insufficient_input: {type: boolean}
         reason: {type: [string, "null"], maxLength: 500}
+    CareerPathId:
+      type: string
+      enum: [consulting, business_analyst, product, data_analytics, cybersecurity, it_project_management, erp_crm, ux, sales_engineering, software, finance, marketing, healthcare, engineering, education, research, design, public_service, entrepreneurship, exploring]
+    DeckAnswers:
+      type: object
+      additionalProperties: false
+      required: [major, career_paths, industries, hobbies]
+      properties:
+        major: {type: string, minLength: 1, maxLength: 150}
+        career_paths:
+          type: array
+          minItems: 1
+          maxItems: 6
+          items: {$ref: "#/components/schemas/CareerPathId"}
+        industries:
+          type: array
+          minItems: 0
+          maxItems: 6
+          items: {type: string, maxLength: 60}
+        hobbies:
+          type: array
+          minItems: 1
+          maxItems: 8
+          items: {type: string, minLength: 1, maxLength: 40}
+        first_name: {type: [string, "null"], maxLength: 100}
+        school: {type: [string, "null"], maxLength: 150}
+        year: {type: [string, "null"], maxLength: 100}
+        about: {type: [string, "null"], maxLength: 280}
     DeckInput:
       type: object
       additionalProperties: false
-      required: [input_text]
+      description: At least one of input_text or answers is required
       properties:
         input_text: {type: string, maxLength: 1000}
+        answers: {$ref: "#/components/schemas/DeckAnswers"}
+    CareerPathOption:
+      type: object
+      required: [id, label, description]
+      properties:
+        id: {$ref: "#/components/schemas/CareerPathId"}
+        label: {type: string}
+        description: {type: string}
+    IndustryOption:
+      type: object
+      required: [id, label]
+      properties:
+        id: {type: string}
+        label: {type: string}
+    CrossoverOptions:
+      type: object
+      required: [career_paths, industries, hobbies, majors]
+      properties:
+        career_paths:
+          type: array
+          items: {$ref: "#/components/schemas/CareerPathOption"}
+        industries:
+          type: array
+          items: {$ref: "#/components/schemas/IndustryOption"}
+        hobbies:
+          type: array
+          items: {type: string}
+        majors:
+          description: Distinct majors in the sample roster, sorted
+          type: array
+          items: {type: string}
     DeckBuild:
       type: object
       required: [usage_id, deck_id, remaining_builds, result]
@@ -473,9 +542,14 @@ components:
         connection_id: {type: [integer, "null"]}
     VisitorState:
       type: object
-      required: [input_text, remaining_builds, deck_id, deck, visitor_profile, profile_confirmed, deck_order, swipes, super_connects_left, deck_summary, deck_filter, visible_order, filter_options]
+      required: [input_text, remaining_builds, deck_id, deck, visitor_profile, profile_confirmed, deck_order, swipes, super_connects_left, deck_summary, deck_filter, visible_order, filter_options, answers]
       properties:
         input_text: {type: string}
+        answers:
+          description: Structured start-page answers saved to this session, or null
+          anyOf:
+            - {$ref: "#/components/schemas/DeckAnswers"}
+            - {type: "null"}
         remaining_builds: {type: integer, minimum: 0, maximum: 5}
         deck_id: {type: [string, "null"]}
         deck:
@@ -514,7 +588,7 @@ components:
         remaining_builds: {type: integer, minimum: 0, maximum: 5}
     SampleProfile:
       type: object
-      required: [id, first_name, school, major, year, headline, career_goals, interests, ask_me_about, is_sample]
+      required: [id, first_name, school, major, year, headline, career_goals, interests, ask_me_about, is_sample, career_path]
       properties:
         id: {type: integer}
         first_name: {type: string}
@@ -528,6 +602,7 @@ components:
           items: {type: string}
         ask_me_about: {type: string}
         is_sample: {type: boolean}
+        career_path: {$ref: "#/components/schemas/CareerPathId"}
     HistoryRecord:
       type: object
       required: [id, input_text, status, is_sample, is_yours, created_at, top_matches, career_tip, output_json]

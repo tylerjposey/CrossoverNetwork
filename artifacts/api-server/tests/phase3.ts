@@ -4,6 +4,7 @@ import pg from "pg";
 import { pool, type Profile } from "@workspace/db";
 import { DeckStore, DeckActionError, deckOrder } from "../src/lib/deck-store";
 import { MatchmakingService } from "../src/lib/matchmaking/service";
+import { fixtureDeck } from "./fixture-deck";
 
 const schema = `crossover_deck_test_${randomUUID().replaceAll("-", "")}`;
 assert(/^[a-z_0-9]+$/.test(schema));
@@ -95,10 +96,12 @@ try {
   console.log("PASS session isolation: another visitor cannot access or undo these swipes");
 
   let providerCalls = 0;
-  const service = new MatchmakingService(store, async ({ user }) => {
+  const service = new MatchmakingService(store, async (request) => {
+    const { user } = request;
     providerCalls++;
     assert(user.includes("Reed College") && user.includes("Anthropology") && user.includes("new text"));
-    return { text: JSON.stringify({ ...deck, visitor_profile: edited }), stopReason: "end_turn" };
+    // Builds send only a fresh shortlist, so pick from the profiles actually sent.
+    return { text: fixtureDeck(request, edited), stopReason: "end_turn" };
   });
   const next = await service.build(id, { input_text: "new text" }, people);
   assert.equal(providerCalls, 1);

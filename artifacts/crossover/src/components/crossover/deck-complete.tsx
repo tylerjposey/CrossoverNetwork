@@ -1,5 +1,5 @@
 import { Link } from 'wouter';
-import { Undo2, Sparkles, Users } from 'lucide-react';
+import { Undo2, Sparkles, Users, MessageCircle } from 'lucide-react';
 import type { DeckSummary } from '@workspace/api-client-react';
 
 export function DeckComplete({ summary, remaining, error, canUndo, onUndo, onNewDeck }: {
@@ -24,16 +24,32 @@ export function DeckComplete({ summary, remaining, error, canUndo, onUndo, onNew
       </dl>
       <p className="mt-3 text-sm text-muted-foreground">{n === 0 ? 'No connections this time. Undo the last card or try a different angle.' : 'Your drafts are waiting. Edit them before you reach out.'}</p>
       {error && <p role="alert" className="mt-3 rounded-2xl bg-[hsl(352_85%_62%/.14)] p-3 text-sm text-[hsl(352_90%_82%)]">{error}</p>}
-      <div className="mt-5 grid gap-2">
-        <button type="button" onClick={onNewDeck} disabled={remaining <= 0} data-testid="button-new-deck"
-          className="grad-accent rounded-full py-3 text-sm font-bold text-[hsl(250_30%_8%)] transition-transform active:scale-[.98] disabled:opacity-50">
-          {remaining > 0 ? `Build a new deck (${remaining} of 5 AI builds left)` : 'No AI builds left this hour'}
-        </button>
-        <div className="flex gap-2">
-          <button type="button" onClick={onUndo} disabled={!canUndo} data-testid="button-undo" className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-border py-2.5 text-sm font-semibold disabled:opacity-50"><Undo2 className="h-4 w-4" aria-hidden />Undo</button>
-          <Link href="/connections" data-testid="link-summary-connections" className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-border py-2.5 text-sm font-semibold"><Users className="h-4 w-4" aria-hidden />Connections</Link>
+      {n === 0 ? (
+        <div className="mt-5 grid gap-2">
+          <button type="button" onClick={onNewDeck} disabled={remaining <= 0} data-testid="button-new-deck"
+            className="grad-accent rounded-full py-3 text-sm font-bold text-[hsl(250_30%_8%)] transition-transform active:scale-[.98] disabled:opacity-50">
+            {remaining > 0 ? `Build a new deck (${remaining} of 5 AI builds left)` : 'No AI builds left this hour'}
+          </button>
+          <div className="flex gap-2">
+            <button type="button" onClick={onUndo} disabled={!canUndo} data-testid="button-undo" className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-border py-2.5 text-sm font-semibold disabled:opacity-50"><Undo2 className="h-4 w-4" aria-hidden />Undo</button>
+            <Link href="/connections" data-testid="link-summary-connections" className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-border py-2.5 text-sm font-semibold"><Users className="h-4 w-4" aria-hidden />Connections</Link>
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="mt-5 grid gap-2">
+          <Link href="/connections" data-testid="link-message-connections"
+            className="grad-accent inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-3 text-sm font-bold text-[hsl(250_30%_8%)] transition-transform active:scale-[.98]">
+            <MessageCircle className="h-4 w-4 shrink-0" aria-hidden />{`Message your connections (${n})`}
+          </Link>
+          <div className="flex gap-2">
+            <button type="button" onClick={onNewDeck} disabled={remaining <= 0} data-testid="button-new-deck"
+              className="inline-flex min-w-0 flex-[3] items-center justify-center rounded-full border border-border px-3 py-2.5 text-sm font-semibold leading-tight disabled:opacity-50">
+              {remaining > 0 ? `New deck (${remaining} of 5 left)` : 'No builds left this hour'}
+            </button>
+            <button type="button" onClick={onUndo} disabled={!canUndo} data-testid="button-undo" className="inline-flex min-w-0 flex-[2] items-center justify-center gap-1.5 rounded-full border border-border px-3 py-2.5 text-sm font-semibold disabled:opacity-50"><Undo2 className="h-4 w-4 shrink-0" aria-hidden />Undo</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

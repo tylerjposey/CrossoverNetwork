@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { animate, motion, useMotionValue, useReducedMotion, useTransform, type PanInfo } from 'framer-motion';
 import { X, Star, Heart, Undo2, Compass, UserRound, PenLine, Filter } from 'lucide-react';
-import type { DeckFilter, SampleProfile, VisitorState } from '@workspace/api-client-react';
+import { getGetCrossoverOptionsQueryKey, useGetCrossoverOptions, type DeckFilter, type SampleProfile, type VisitorState } from '@workspace/api-client-react';
 import { MatchCard } from '@/components/crossover/match-card';
 import { DeckComplete } from '@/components/crossover/deck-complete';
 import { DeckFilterBar, FILTER_LABELS } from '@/components/crossover/deck-filter-bar';
+import { hintSeen, markHintSeen } from '@/lib/hint';
 
 type Dir = 'left' | 'right' | 'super';
 
@@ -23,6 +24,12 @@ export function SwipeDeck({
   const passOp = useTransform(x, [-110, -30], [1, 0]);
   const superOp = useTransform(y, [-110, -30], [1, 0]);
   const [busy, setBusy] = useState(false);
+  const [hintDone, setHintDone] = useState(hintSeen);
+  const optionsQ = useGetCrossoverOptions({ query: { queryKey: getGetCrossoverOptionsQueryKey(), staleTime: Infinity, retry: 1 } });
+  const pathById = useMemo(
+    () => new Map((optionsQ.data?.career_paths ?? []).map((p) => [p.id, { label: p.label, description: p.description }])),
+    [optionsQ.data],
+  );
 
   const swiped = useMemo(() => new Set(state.swipes.map((s) => s.profile_id)), [state.swipes]);
   // The server narrows the deck; swipes outside the filter keep their place.
@@ -48,6 +55,7 @@ export function SwipeDeck({
   const reviewed = order.filter((id) => swiped.has(id)).length;
   const total = order.length;
   const locked = busy || pending;
+  const showHint = !hintDone && state.swipes.length === 0;
 
   useEffect(() => { x.set(0); y.set(0); }, [currentId, x, y]);
 
@@ -63,6 +71,7 @@ export function SwipeDeck({
     // stranded off-screen when the still-running x animation finishes.
     await Promise.all([animate(x, tx, out), animate(y, ty, out)]);
     const ok = await onSwipe(currentId, d);
+    if (ok && !hintDone) { markHintSeen(); setHintDone(true); }
     if (!ok) {
       const spring = reduce ? { duration: 0 } : { type: 'spring' as const, stiffness: 420, damping: 28 };
       animate(x, 0, spring); animate(y, 0, spring);
@@ -124,10 +133,13 @@ export function SwipeDeck({
               <p className="text-sm leading-snug"><span className="font-bold text-[hsl(45_95%_76%)]">Wildcard: {tip.field}.</span> <span className="text-muted-foreground">{tip.reason}</span></p>
             </div>
           )}
+          {showHint && (
+            <p role="status" className="mt-4 text-center text-sm font-semibold text-muted-foreground" data-testid="text-swipe-hint">Swipe right to connect, left to pass</p>
+          )}
           <div className="relative mt-4 h-[480px]">
             {nextP && (
               <div className="pointer-events-none absolute inset-0 origin-top scale-[.95] translate-y-3 opacity-50" aria-hidden>
-                <MatchCard profile={nextP} wildcard={false} shared={new Set()} />
+                <MatchCard profile={nextP} wildcard={false} shared={new Set()} path={undefined} />
               </div>
             )}
             <motion.div
@@ -142,7 +154,7 @@ export function SwipeDeck({
               animate={{ scale: 1, opacity: 1 }}
               transition={{ duration: 0.25 }}
             >
-              <MatchCard profile={current} match={match} wildcard={wildcard} shared={shared} />
+              <MatchCard profile={current} match={match} wildcard={wildcard} shared={shared} path={pathById.get(current.career_path)} />
               <motion.span style={{ opacity: connectOp }} className="pointer-events-none absolute left-5 top-8 -rotate-12 rounded-xl border-[3px] border-[hsl(160_85%_60%)] px-3 py-1 text-2xl font-black tracking-widest text-[hsl(160_85%_66%)]" aria-hidden>CONNECT</motion.span>
               <motion.span style={{ opacity: passOp }} className="pointer-events-none absolute right-5 top-8 rotate-12 rounded-xl border-[3px] border-[hsl(352_85%_66%)] px-3 py-1 text-2xl font-black tracking-widest text-[hsl(352_90%_72%)]" aria-hidden>PASS</motion.span>
               <motion.span style={{ opacity: superOp }} className="pointer-events-none absolute inset-x-0 bottom-16 mx-auto w-max rounded-xl border-[3px] border-[hsl(45_95%_62%)] px-3 py-1 text-2xl font-black tracking-widest text-[hsl(45_95%_70%)]" aria-hidden>SUPER</motion.span>

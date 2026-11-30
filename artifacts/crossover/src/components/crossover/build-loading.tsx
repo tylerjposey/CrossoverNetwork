@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-const LINES = ['Scanning schools...', 'Comparing career goals...', 'Finding your wildcard...'];
+const LINES = ['Matching your major...', 'Finding shared interests...', 'Mapping career paths...', 'Finding your wildcard...'];
 
 export function BuildLoading() {
   const [i, setI] = useState(0);

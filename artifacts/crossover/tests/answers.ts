@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { hintSeen, markHintSeen } from '../src/lib/hint';
 import { addOther, answersFromState, canBuild, emptyAnswers, toAnswersPayload, toggle } from '../src/lib/answers';
 
 assert.equal(canBuild(emptyAnswers()), false, 'empty answers cannot build');
@@ -34,4 +35,27 @@ assert.deepEqual(
   { major: 'MIS', career_paths: ['exploring'], industries: [], hobbies: ['Gym'], first_name: null, school: 'UT', year: null, about: 'hi' },
   'payload trims and nulls empty optionals',
 );
-console.log('Answers checks passed: canBuild, addOther, toggle, answersFromState, payload.');
+// hint: storage that throws must never break the page.
+{
+  const g = globalThis as { localStorage?: unknown };
+  const had = Object.prototype.hasOwnProperty.call(g, 'localStorage');
+  const prev = g.localStorage;
+  const boom = () => { throw new Error('storage blocked'); };
+  Object.defineProperty(g, 'localStorage', { configurable: true, get: boom });
+  assert.equal(hintSeen(), false, 'throwing storage getter: hint not seen');
+  assert.doesNotThrow(() => markHintSeen(), 'throwing storage getter: mark no-ops');
+  Object.defineProperty(g, 'localStorage', { configurable: true, writable: true, value: { getItem: boom, setItem: boom } });
+  assert.equal(hintSeen(), false, 'throwing getItem: hint not seen');
+  assert.doesNotThrow(() => markHintSeen(), 'throwing setItem: mark no-ops');
+  const mem = new Map<string, string>();
+  g.localStorage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => { mem.set(k, v); } };
+  assert.equal(hintSeen(), false, 'fresh storage: hint not seen');
+  markHintSeen();
+  assert.equal(hintSeen(), true, 'after mark: hint seen');
+  assert.ok(mem.has('crossover.swipeHint.v1'), 'uses versioned key');
+  g.localStorage = undefined;
+  assert.equal(hintSeen(), false, 'missing storage: hint not seen');
+  assert.doesNotThrow(() => markHintSeen(), 'missing storage: mark no-ops');
+  if (had) g.localStorage = prev; else delete g.localStorage;
+}
+console.log('Answers checks passed: canBuild, addOther, toggle, answersFromState, payload, hint.');

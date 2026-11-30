@@ -17,7 +17,9 @@ function ScoreRing({ score }: { score: number }) {
   );
 }
 
-export function MatchCard({ profile, match, wildcard, shared }: { profile: SampleProfile; match?: ProfileMatch; wildcard: boolean; shared: Set<string> }) {
+export type CareerPathInfo = { label: string; description: string };
+
+export function MatchCard({ profile, match, wildcard, shared, path }: { profile: SampleProfile; match?: ProfileMatch; wildcard: boolean; shared: Set<string>; path?: CareerPathInfo }) {
   return (
     <article
       data-testid={`card-match-${profile.id}`}
@@ -39,6 +41,11 @@ export function MatchCard({ profile, match, wildcard, shared }: { profile: Sampl
           {[profile.school, profile.major, profile.year].map((t) => <li key={t} className="rounded-full bg-secondary px-2.5 py-1">{t}</li>)}
         </ul>
         <p className="mt-3 text-[15px] font-medium leading-snug">{profile.headline}</p>
+        {path && (
+          <p className="mt-1.5 line-clamp-3 text-[13px] leading-snug" data-testid={`text-career-path-${profile.id}`}>
+            <span className="font-bold">{path.label}:</span> <span className="text-muted-foreground">{path.description}</span>
+          </p>
+        )}
         {match && (
           <div className="relative mt-3 rounded-2xl rounded-tl-md bg-[hsl(322_85%_62%/.12)] p-3 text-sm leading-relaxed ring-1 ring-[hsl(322_85%_62%/.25)]" data-testid="text-why-connect">
             <p className="text-[11px] font-bold uppercase tracking-wider text-[hsl(322_90%_80%)]">Why connect</p>

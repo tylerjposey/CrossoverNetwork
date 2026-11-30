@@ -88,11 +88,29 @@ export const MAJOR_GROUPS: readonly string[][] = [
   ["Education", "Linguistics", "Deaf Studies", "Social Work", "Psychology", "Kinesiology"],
 ];
 
-const normalizedGroups = MAJOR_GROUPS.map((group) => group.map(normalize));
+/**
+ * Typed variants that count as MIS for matching only. Kept out of
+ * `normalize`, which also drives grounding checks, so "Computer Information
+ * Systems" does not turn into "computer mis" there.
+ */
+export const MIS_SYNONYMS: readonly string[] = [
+  "Information Systems", "Info Systems", "Computer Information Systems", "Business Information Systems",
+  "Management Info Systems", "CIS", "M.I.S",
+];
+const misSynonyms = new Set(MIS_SYNONYMS.map(normalize));
+const MIS = normalize("MIS");
 
-/** Normalized majors sharing a group with `major`, excluding the major itself. */
+/** Normalized major with matching-only synonyms folded in ("CIS" -> "mis"). */
+export function canonicalMajor(major: string): string {
+  const s = normalize(major);
+  return misSynonyms.has(s) ? MIS : s;
+}
+
+const normalizedGroups = MAJOR_GROUPS.map((group) => group.map(canonicalMajor));
+
+/** Canonical majors sharing a group with `major`, excluding the major itself. */
 export function relatedMajors(major: string): Set<string> {
-  const self = normalize(major);
+  const self = canonicalMajor(major);
   const related = new Set<string>();
   for (const group of normalizedGroups) {
     if (group.includes(self)) for (const m of group) related.add(m);

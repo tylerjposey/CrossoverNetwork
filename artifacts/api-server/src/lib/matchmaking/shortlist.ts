@@ -1,8 +1,7 @@
 import type { Profile } from "@workspace/db";
 import type { DeckAnswers } from "@workspace/api-zod";
-import { INDUSTRIES, relatedMajors, type CareerPathId } from "../vocab";
+import { INDUSTRIES, canonicalMajor, relatedMajors, type CareerPathId } from "../vocab";
 import { withCareerPath } from "../sample-profiles";
-import { normalize } from "./validate";
 
 // Deterministic pre-filter: score every candidate and keep a shortlist that
 // is the only part of the roster sent to the AI. Weights are tunable.
@@ -29,8 +28,8 @@ const pathOf = (p: Profile): CareerPathId => withCareerPath(p).career_path;
 
 type MajorFit = "same" | "related" | "unrelated";
 function majorFit(answers: DeckAnswers, p: Profile, related = relatedMajors(answers.major)): MajorFit {
-  const major = normalize(p.major);
-  if (major === normalize(answers.major)) return "same";
+  const major = canonicalMajor(p.major);
+  if (major === canonicalMajor(answers.major)) return "same";
   return related.has(major) ? "related" : "unrelated";
 }
 
@@ -60,8 +59,19 @@ export function scoreProfile(answers: DeckAnswers, p: Profile): number {
  * unrelated majors at the end. Exploring visitors get at most
  * EXPLORING_PATH_CAP main picks per career path, so the list spans paths;
  * if that leaves the list short, it is topped up from the skipped profiles.
+ * When `candidates` cannot fill `size`, every candidate is kept and the
+ * remaining slots (main and wildcard) are filled from `fallback` the same way.
  */
-export function shortlist(answers: DeckAnswers, candidates: Profile[], size = 30): Profile[] {
+export function shortlist(answers: DeckAnswers, candidates: Profile[], size = 30, fallback: Profile[] = []): Profile[] {
+  const first = pick(answers, candidates, size, WILDCARD_SLOTS);
+  const room = size - first.main.length - first.wild.length;
+  const extra = room > 0 && fallback.length
+    ? pick(answers, fallback, room, WILDCARD_SLOTS - first.wild.length)
+    : { main: [], wild: [] };
+  return [...first.main, ...extra.main, ...first.wild, ...extra.wild];
+}
+
+function pick(answers: DeckAnswers, candidates: Profile[], size: number, wildSlots: number): { main: Profile[]; wild: Profile[] } {
   const related = relatedMajors(answers.major);
   const scored = candidates.map((p) => ({
     p, score: score(answers, p, related), hobbies: sharedHobbies(answers, p),
@@ -69,7 +79,7 @@ export function shortlist(answers: DeckAnswers, candidates: Profile[], size = 30
   }));
   const wild = scored.filter((s) => s.unrelated)
     .sort((a, b) => b.hobbies - a.hobbies || a.p.id - b.p.id)
-    .slice(0, Math.min(WILDCARD_SLOTS, size));
+    .slice(0, Math.max(0, Math.min(wildSlots, size)));
   const reserved = new Set(wild.map((s) => s.p.id));
   const ranked = scored.filter((s) => !reserved.has(s.p.id)).sort((a, b) => b.score - a.score || a.p.id - b.p.id);
 
@@ -93,5 +103,5 @@ export function shortlist(answers: DeckAnswers, candidates: Profile[], size = 30
     const skipped = ranked.filter((s) => !picked.has(s.p.id)).map((s) => s.p);
     main.push(...skipped.slice(0, size - wild.length - main.length));
   }
-  return [...main, ...wild.map((s) => s.p)];
+  return { main, wild: wild.map((s) => s.p) };
 }

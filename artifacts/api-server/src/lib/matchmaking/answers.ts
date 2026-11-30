@@ -1,5 +1,5 @@
 import type { DeckAnswers } from "@workspace/api-zod";
-import { CAREER_PATHS, HOBBIES, INDUSTRIES, type CareerPathId } from "../vocab";
+import { CAREER_PATHS, HOBBIES, INDUSTRIES, MIS_SYNONYMS, type CareerPathId } from "../vocab";
 import { sampleProfiles } from "../sample-profiles";
 import { wordPattern } from "./shortlist";
 
@@ -43,7 +43,7 @@ export function composeInputText(a: DeckAnswers): string {
   return parts.filter((p) => fitted.has(p)).map((p) => fitted.get(p)).join(" ");
 }
 
-const MAJOR_ALIASES: [string, string][] = [["management information systems", "MIS"]];
+const MAJOR_ALIASES: [string, string][] = [["management information systems", "MIS"], ...MIS_SYNONYMS.map((s): [string, string] => [s, "MIS"])];
 const majorTerms: [RegExp, string][] = [
   ...[...new Set(sampleProfiles.map((p) => p.major))].map((m): [string, string] => [m, m]),
   ...MAJOR_ALIASES,

@@ -104,6 +104,19 @@ const answers = (a: Partial<DeckAnswers>): DeckAnswers => ({ major: "MIS", caree
   assert(misScore >= SAME_MAJOR);
   assert(csScore >= RELATED_MAJOR && csScore < misScore);
   assert.equal(scoreProfile(typed, blank(3, "Marine Biology")), 0);
+  // Matching-only MIS synonyms: same-major points, same related set.
+  for (const typedMajor of ["info systems", "Information Systems", "CIS", "M.I.S.", "Computer Information Systems", "Business Information Systems"]) {
+    const a = answers({ major: typedMajor });
+    assert.equal(scoreProfile(a, blank(1, "MIS")), misScore, typedMajor);
+    assert.equal(scoreProfile(a, blank(4, "Management Information Systems")), misScore, typedMajor);
+    assert.equal(scoreProfile(a, blank(2, "computer science")), csScore, typedMajor);
+    assert.equal(scoreProfile(a, blank(3, "Marine Biology")), 0, typedMajor);
+    assert.equal(normalize(answersFromText(`I study ${typedMajor} at SJSU`).major), "mis", typedMajor);
+  }
+  // `normalize` itself is unchanged, so grounding still sees the typed words.
+  assert.equal(normalize("Computer Information Systems"), "computer information systems");
+  assert.equal(normalize("Information Science"), "information science");
+  assert.equal(scoreProfile(answers({ major: "Information Science" }), blank(5, "MIS")), RELATED_MAJOR);
   console.log("PASS normalizes typed majors");
 
   const hob = answers({ hobbies: ["Cooking", "Chess", "Gaming", "Yoga", "Hiking"] });
@@ -158,6 +171,24 @@ const answers = (a: Partial<DeckAnswers>): DeckAnswers => ({ major: "MIS", caree
   assert.equal(shortlist(explore, roster.slice(0, 7)).length, 7);
   assert.equal(shortlist(explore, []).length, 0);
   console.log("PASS shortlist is deterministic and short when candidates are few");
+
+  // Fallback (passed people) only fills slots the candidates cannot.
+  {
+    const few = roster.slice(0, 12);
+    const back = roster.slice(12);
+    const filled = shortlist(explore, few, 30, back);
+    assert.equal(filled.length, 30);
+    assert.equal(new Set(filled.map((p) => p.id)).size, 30);
+    for (const p of few) assert(filled.some((q) => q.id === p.id), `unseen ${p.id} dropped`);
+    // Wildcards stay WILDCARD_SLOTS in total, across both tiers, at the end.
+    assert(filled.slice(-WILDCARD_SLOTS).every((p) => !near(p)));
+    // The unrelated-major unseen people come first in the wildcard tail.
+    const fewWild = few.filter((p) => !near(p)).length;
+    assert(filled.slice(-WILDCARD_SLOTS).slice(0, Math.min(fewWild, WILDCARD_SLOTS)).every((p) => few.includes(p)));
+    // Enough candidates: fallback is ignored.
+    assert.deepEqual(shortlist(explore, roster, 30, [blank(999, "MIS", ["Chess"])]).map((p) => p.id), list.map((p) => p.id));
+  }
+  console.log("PASS fallback fills only the slots unseen candidates leave");
 
   // Exploring backfill: the per-path cap must not leave the list short when
   // the candidates span only a few career paths.
@@ -331,6 +362,8 @@ try {
     await service.build(id, { answers: alexAnswers }, people);
     const ids = sentIds(requests[0]!);
     assert(ids.some((pid) => passed.includes(pid)), "refill includes passed people");
+    for (const pid of unseen) assert(ids.includes(pid), `unseen ${pid} must be shortlisted before passed people`);
+    assert.equal(ids.length, 30);
     assert(ids.every((pid) => !connected.includes(pid)));
     assert(ids.length >= 10);
     console.log("PASS refills from passed people when fewer than 30 are unseen; connected people never return");

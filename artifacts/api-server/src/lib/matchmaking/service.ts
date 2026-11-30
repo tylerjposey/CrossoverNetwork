@@ -118,11 +118,12 @@ export class MatchmakingService {
       throw new AiActionError(400, "invalid_input", INPUT_MESSAGE);
     }
     // Freshness: never resend people already connected with; passed people
-    // come back only when too few unseen people remain.
+    // come back only to fill slots when too few unseen people remain.
     const seen = await this.store.seenProfiles(sessionId);
-    let candidates = people.filter((p) => !seen.connected.has(p.id) && !seen.passed.has(p.id));
-    if (candidates.length < SHORTLIST_SIZE) candidates = people.filter((p) => !seen.connected.has(p.id));
-    if (candidates.length < 10) {
+    const unseen = people.filter((p) => !seen.connected.has(p.id) && !seen.passed.has(p.id));
+    const passedBack = unseen.length < SHORTLIST_SIZE
+      ? people.filter((p) => seen.passed.has(p.id) && !seen.connected.has(p.id)) : [];
+    if (unseen.length + passedBack.length < 10) {
       await this.store.log(sessionId, raw, "invalid_input", { reason: ROSTER_EXHAUSTED_MESSAGE });
       throw new AiActionError(422, "insufficient_input", ROSTER_EXHAUSTED_MESSAGE);
     }
@@ -130,7 +131,7 @@ export class MatchmakingService {
     let output: ReturnType<typeof validateResult>;
     try {
       // Text-only builds are scored from a best-effort parse that is never sent or saved.
-      const list = shortlist(answers ?? answersFromText(raw), candidates, SHORTLIST_SIZE);
+      const list = shortlist(answers ?? answersFromText(raw), unseen, SHORTLIST_SIZE, passedBack);
       const compact = list.map(({ id, first_name, school, major, year, career_goals, interests, ask_me_about }) =>
         ({ id, first_name, school, major, year, career_goals, interests, ask_me_about,
           career_path: withCareerPath({ first_name, school, major }).career_path }));
